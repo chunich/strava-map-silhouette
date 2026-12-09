@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import RunPaceChart, {
   type PaceChartPoint,
   type PaceChartHighlight,
@@ -66,10 +66,8 @@ export default function RunDetailModal({
   const [similarRoutesError, setSimilarRoutesError] = useState<string | null>(
     null,
   );
-  const similarRoutesOpenRef = useRef(false);
 
   function loadSimilarRoutes(targetFilename: string) {
-    similarRoutesOpenRef.current = true;
     setSimilarRoutesLoading(true);
     setSimilarRoutesError(null);
     getSimilarRoutes(targetFilename)
@@ -84,13 +82,7 @@ export default function RunDetailModal({
 
   useEffect(() => {
     setSelectedKey(null);
-    if (similarRoutesOpenRef.current) {
-      loadSimilarRoutes(filename);
-    } else {
-      setSimilarRoutes(null);
-      setSimilarRoutesError(null);
-      setSimilarRoutesLoading(false);
-    }
+    loadSimilarRoutes(filename);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filename]);
 
@@ -278,17 +270,10 @@ export default function RunDetailModal({
             )}
 
             <div className="run-detail-modal-similar">
-              {similarRoutes === null && (
-                <button
-                  type="button"
-                  className="run-detail-modal-chunk-btn"
-                  disabled={similarRoutesLoading}
-                  onClick={() => loadSimilarRoutes(filename)}
-                >
-                  {similarRoutesLoading
-                    ? "Finding similar routes..."
-                    : "Find Similar Routes"}
-                </button>
+              {similarRoutesLoading && similarRoutes === null && (
+                <div className="run-detail-modal-status">
+                  Finding similar routes...
+                </div>
               )}
 
               {similarRoutesError && (

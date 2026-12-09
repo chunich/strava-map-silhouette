@@ -23,7 +23,14 @@ const { parseGPX } = require("../src/gpxParser");
 const { parseTCX } = require("../src/tcxParser");
 const { parseFIT } = require("../src/fitParser");
 const { activityToGeoJSON } = require("../src/geoJsonConverter");
-const { compareShapes, normalizeShape } = require("../src/routeShapeMatcher");
+const {
+  compareShapes,
+  normalizeShape,
+  blendWithDistance,
+  routeLengthMeters,
+} = require("../src/routeShapeMatcher");
+
+const METERS_PER_MILE = 1609.34;
 
 function parseArgs(argv) {
   const args = { top: 10, samples: 48 };
@@ -149,12 +156,14 @@ async function main() {
 
   let sourceShape;
   let sourceLabel;
+  let sourceMiles = null;
   let excludeRunId = null;
 
   if (args.file) {
     sourceLabel = `file: ${path.basename(args.file)}`;
     const sourcePoints = await parsePolylineFromFile(args.file);
     sourceShape = normalizeShape(sourcePoints, args.samples);
+    sourceMiles = routeLengthMeters(sourcePoints) / METERS_PER_MILE;
   } else {
     const match = findMatchingRun(runs, args.run);
     if (!match) {
@@ -166,6 +175,7 @@ async function main() {
       : match.source_filename;
     excludeRunId = match.id;
     sourceShape = match.shape;
+    sourceMiles = Number(match.title_label) || null;
     if (!sourceShape) {
       const pointsByRunId = await fetchPointsForRunIds(client, [match.id]);
       const points = pointsByRunId.get(match.id);
@@ -210,11 +220,16 @@ async function main() {
 
     const comparison = runShape ? compareShapes(sourceShape, runShape) : null;
     if (!comparison) continue;
+    const score = blendWithDistance(
+      comparison.score,
+      sourceMiles,
+      Number(run.title_label) || null,
+    );
     results.push({
       filename: run.source_filename,
       title: run.title_label,
       date: run.activity_date,
-      score: comparison.score,
+      score,
       rmse: comparison.rmse,
     });
   }

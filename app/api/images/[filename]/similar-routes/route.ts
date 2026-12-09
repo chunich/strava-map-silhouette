@@ -11,11 +11,18 @@ import {
   compareRoutes,
   compareShapes,
   normalizeShape,
+  blendWithDistance,
   DEFAULT_SAMPLE_COUNT,
 } from "@/src/routeShapeMatcher";
 
 const DEFAULT_TOP = 10;
 const MAX_TOP = 50;
+
+function parseMiles(titleLabel: string | null): number | null {
+  if (!titleLabel) return null;
+  const value = Number(titleLabel);
+  return Number.isFinite(value) && value > 0 ? value : null;
+}
 
 type SimilarRouteMatch = {
   filename: string;
@@ -107,6 +114,7 @@ export async function GET(
           isSource: true,
         };
       }
+      const sourceMiles = parseMiles(sourceRow?.titleLabel ?? null);
 
       matches = shapeCandidates
         .filter((run) => run.filename !== filename)
@@ -117,7 +125,11 @@ export async function GET(
                 filename: run.filename,
                 titleLabel: run.titleLabel,
                 activityDate: run.activityDate,
-                score: comparison.score,
+                score: blendWithDistance(
+                  comparison.score,
+                  sourceMiles,
+                  parseMiles(run.titleLabel),
+                ),
               }
             : null;
         })
@@ -141,6 +153,7 @@ export async function GET(
           isSource: true,
         };
       }
+      const sourceMiles = parseMiles(sourceRow?.titleLabel ?? null);
 
       matches = pointCandidates
         .filter((run) => run.filename !== filename)
@@ -154,7 +167,11 @@ export async function GET(
                 filename: run.filename,
                 titleLabel: run.titleLabel,
                 activityDate: run.activityDate,
-                score: comparison.score,
+                score: blendWithDistance(
+                  comparison.score,
+                  sourceMiles,
+                  parseMiles(run.titleLabel),
+                ),
               }
             : null;
         })

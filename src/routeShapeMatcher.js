@@ -115,6 +115,21 @@ function reverseShape(shape) {
   return [...shape].reverse();
 }
 
+/**
+ * Total arc length of a raw [{ lat, lng }] polyline, in meters. Used to
+ * compare route distances (see blendWithDistance) when a precomputed
+ * distance/titleLabel isn't available, e.g. for a route loaded from a file.
+ */
+function routeLengthMeters(points) {
+  const pts = dedupeConsecutive(toLocalXY(points));
+  if (pts.length < 2) return 0;
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) {
+    total += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+  }
+  return total;
+}
+
 function shiftShape(shape, offset) {
   const n = shape.length;
   const shifted = new Array(n);
@@ -172,6 +187,56 @@ function rmseToScore(rmse) {
   return Math.max(0, Math.round((1 / (1 + rmse)) * 1000) / 10);
 }
 
+// How much weight the distance (mileage) similarity carries in the final
+// blended score, vs. pure shape similarity. Shape matching alone is scale
+// invariant, so a short out-and-back can score deceptively high against a
+// much longer loop that merely traces a similar outline - blending in
+// distance keeps same-length routes ranked above same-shape-different-length
+// ones.
+const DEFAULT_DISTANCE_WEIGHT = 0.35;
+
+/**
+ * Converts a pair of route distances (in any consistent unit, e.g. miles)
+ * into a 0-100 similarity score: 100 when equal, approaching 0 as one route
+ * becomes much longer/shorter than the other. Returns null if either
+ * distance is missing or non-positive.
+ */
+function distanceSimilarityScore(distanceA, distanceB) {
+  if (!distanceA || !distanceB || distanceA <= 0 || distanceB <= 0) {
+    return null;
+  }
+  const ratio = Math.min(distanceA, distanceB) / Math.max(distanceA, distanceB);
+  return ratio * 100;
+}
+
+/**
+ * Blends a shape-similarity score with a distance-similarity score so that
+ * routes with very different lengths are ranked lower even if their shapes
+ * align closely. Falls back to the plain shape score when distances aren't
+ * available for one or both routes.
+ *
+ *   final = shapeScore * (1 - weight) + distanceScore * weight
+ *
+ * e.g. a near-perfect shape match (shapeScore=79.4) between a 1.35mi route
+ * and a 10.23mi route (distanceScore = 1.35/10.23*100 = 13.2) at the
+ * default weight of 0.35 becomes:
+ *   79.4 * 0.65 + 13.2 * 0.35 = 56.2
+ * - enough to drop it well below routes that are both shape- and
+ * distance-similar.
+ */
+function blendWithDistance(
+  shapeScore,
+  distanceA,
+  distanceB,
+  weight = DEFAULT_DISTANCE_WEIGHT,
+) {
+  const distanceScore = distanceSimilarityScore(distanceA, distanceB);
+  if (distanceScore === null) return shapeScore;
+  return (
+    Math.round((shapeScore * (1 - weight) + distanceScore * weight) * 10) / 10
+  );
+}
+
 /**
  * Compares two already-normalized, equal-length shapes (as produced by
  * normalizeShape) and returns their similarity. Cheap - no resampling or
@@ -197,8 +262,12 @@ function compareRoutes(pointsA, pointsB, sampleCount = DEFAULT_SAMPLE_COUNT) {
 
 module.exports = {
   DEFAULT_SAMPLE_COUNT,
+  DEFAULT_DISTANCE_WEIGHT,
   normalizeShape,
   compareShapes,
   compareRoutes,
   rmseToScore,
+  distanceSimilarityScore,
+  blendWithDistance,
+  routeLengthMeters,
 };
