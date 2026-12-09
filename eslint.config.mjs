@@ -5,7 +5,7 @@ const config = [
   ...nextCoreWebVitals,
   ...nextTypeScript,
   {
-    files: ["src/**/*.js", "index.js", "config.js"],
+    files: ["src/**/*.js", "scripts/**/*.js", "index.js", "config.js"],
     rules: {
       "@typescript-eslint/no-require-imports": "off",
       "@typescript-eslint/no-unused-vars": "off",

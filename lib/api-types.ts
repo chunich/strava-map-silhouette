@@ -50,6 +50,18 @@ export type ImageListResponse = {
   images: ImageListItem[];
 };
 
+export type SimilarRouteMatch = {
+  filename: string;
+  titleLabel: string | null;
+  activityDate: string | null;
+  score: number;
+  isSource?: boolean;
+};
+
+export type SimilarRoutesResponse = {
+  matches: SimilarRouteMatch[];
+};
+
 export type GeneratedImageResult = {
   gpxFile: string;
   success: boolean;

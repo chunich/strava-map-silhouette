@@ -30,11 +30,24 @@ create table if not exists run_samples (
   updated_at timestamptz not null default now()
 );
 
--- Full lat/lng polyline per run (absolute GPS coordinates), stored now for a
--- future "find similar-shaped routes" feature. Not read by the app yet.
+-- Full lat/lng polyline per run (absolute GPS coordinates). Used to derive
+-- run_shapes below, and kept as the source of truth for re-deriving shapes
+-- if the normalization algorithm ever changes.
 create table if not exists run_points (
   run_id uuid primary key references runs (id) on delete cascade,
   points jsonb not null default '[]'::jsonb, -- [{ "lat": number, "lng": number }, ...]
+  updated_at timestamptz not null default now()
+);
+
+-- Normalized, fixed-length route shape per run (translation + scale
+-- normalized, local-meters x/y - see src/routeShapeMatcher.js
+-- normalizeShape()). Precomputed at ingest time so the "find similar route
+-- shapes" feature can fetch a small, fixed-size payload for every run
+-- instead of each run's full-resolution run_points polyline.
+create table if not exists run_shapes (
+  run_id uuid primary key references runs (id) on delete cascade,
+  shape jsonb not null default '[]'::jsonb, -- [{ "x": number, "y": number }, ...]
+  sample_count integer not null,
   updated_at timestamptz not null default now()
 );
 
@@ -46,6 +59,8 @@ create table if not exists run_points (
 alter table runs enable row level security;
 alter table run_samples enable row level security;
 alter table run_points enable row level security;
+alter table run_shapes enable row level security;
+
 
 -- Storage buckets (create via Supabase dashboard or supabase-js at setup time):
 --   raw-activities  (private) - original uploaded .gpx/.tcx/.fit files, kept forever

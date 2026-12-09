@@ -5,6 +5,7 @@ import type {
   HealthResponse,
   ImageListResponse,
   RefreshMetadataResponse,
+  SimilarRoutesResponse,
   StitchResponse,
   StravaActivitiesResponse,
 } from "@/lib/api-types";
@@ -61,6 +62,12 @@ export function getHealth() {
 
 export function listImages() {
   return fetchJson<ImageListResponse>("/api/images");
+}
+
+export function getSimilarRoutes(filename: string, top = 10) {
+  return fetchJson<SimilarRoutesResponse>(
+    `/api/images/${encodeURIComponent(filename)}/similar-routes?top=${top}`,
+  );
 }
 
 export function generateImages() {

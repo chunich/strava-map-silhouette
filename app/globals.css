@@ -1798,6 +1798,15 @@ a {
   color: #ff8a8a;
 }
 
+.run-detail-modal-content {
+  transition: opacity 0.15s ease;
+}
+
+.run-detail-modal-content-refreshing {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
 .run-pace-chart {
   cursor: crosshair;
   height: auto;
@@ -1908,6 +1917,80 @@ a {
 
 .run-detail-modal-readout strong {
   color: #29e483;
+}
+
+.run-detail-modal-similar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  border-top: solid 1px #263244;
+  padding-top: 0.85rem;
+}
+
+.run-detail-modal-similar-list {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 0.6rem;
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0.3rem;
+  width: 100%;
+}
+
+.run-detail-modal-similar-item {
+  display: flex;
+  flex: 0 0 auto;
+  width: 96px;
+}
+
+.run-detail-modal-similar-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border: solid 1px #263244;
+  border-radius: 10px;
+  color: #e4eaf4;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.5rem;
+  width: 100%;
+}
+
+.run-detail-modal-similar-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: #9c2abc;
+}
+
+.run-detail-modal-similar-btn:disabled {
+  cursor: default;
+}
+
+.run-detail-modal-similar-thumb {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+
+.run-detail-modal-similar-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.run-detail-modal-similar-score {
+  color: #29e483;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.run-detail-modal-similar-meta {
+  color: #9aa7b8;
+  font-size: 0.68rem;
 }
 
 @media (max-width: 768px) {

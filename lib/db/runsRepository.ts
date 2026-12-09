@@ -1,6 +1,7 @@
 import { getSupabaseClient } from "@/lib/db/supabaseClient";
 import config from "@/config";
 import type { ImageMetadata } from "@/lib/api-types";
+import { normalizeShape, DEFAULT_SAMPLE_COUNT } from "@/src/routeShapeMatcher";
 
 export { isSupabaseConfigured } from "@/lib/db/supabaseClient";
 
@@ -23,6 +24,11 @@ export interface DistanceTimeSample {
 export interface RoutePoint {
   lat: number;
   lng: number;
+}
+
+export interface RouteShape {
+  x: number;
+  y: number;
 }
 
 function toImageMetadata(row: RunRow): ImageMetadata {
@@ -117,6 +123,174 @@ export async function getRunSamples(
   }
 
   return data ? (data.distance_time_samples as DistanceTimeSample[]) : null;
+}
+
+export async function getRunPoints(
+  filename: string,
+): Promise<RoutePoint[] | null> {
+  const client = getSupabaseClient();
+  if (!client) {
+    return null;
+  }
+
+  const { data: run, error: runError } = await client
+    .from("runs")
+    .select("id")
+    .eq("source_filename", filename)
+    .maybeSingle();
+
+  if (runError) {
+    throw new Error(`Failed to look up run: ${runError.message}`);
+  }
+  if (!run) {
+    return null;
+  }
+
+  const { data, error } = await client
+    .from("run_points")
+    .select("points")
+    .eq("run_id", run.id)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Failed to load run points: ${error.message}`);
+  }
+
+  return data ? (data.points as RoutePoint[]) : null;
+}
+
+export interface RunPointsRow {
+  filename: string;
+  titleLabel: string | null;
+  activityDate: string | null;
+  points: RoutePoint[];
+}
+
+/**
+ * Lists every run's route polyline alongside its filename/date/title, for
+ * route-shape similarity comparisons. Runs with no stored points are
+ * omitted.
+ */
+export async function listRunsWithPoints(): Promise<RunPointsRow[]> {
+  const client = getSupabaseClient();
+  if (!client) {
+    return [];
+  }
+
+  const { data: runs, error: runsError } = await client
+    .from("runs")
+    .select("id, source_filename, activity_date, title_label");
+  if (runsError) {
+    throw new Error(`Failed to list runs: ${runsError.message}`);
+  }
+
+  const { data: pointRows, error: pointsError } = await client
+    .from("run_points")
+    .select("run_id, points");
+  if (pointsError) {
+    throw new Error(`Failed to load run_points: ${pointsError.message}`);
+  }
+
+  const pointsByRunId = new Map<string, RoutePoint[]>(
+    (pointRows ?? []).map((row) => [
+      row.run_id as string,
+      row.points as RoutePoint[],
+    ]),
+  );
+
+  return (runs ?? [])
+    .map((run) => ({
+      filename: run.source_filename as string,
+      titleLabel: (run.title_label as string | null) ?? null,
+      activityDate: (run.activity_date as string | null) ?? null,
+      points: pointsByRunId.get(run.id as string) ?? [],
+    }))
+    .filter((row) => row.points.length >= 2);
+}
+
+export async function getRunShape(
+  filename: string,
+): Promise<RouteShape[] | null> {
+  const client = getSupabaseClient();
+  if (!client) {
+    return null;
+  }
+
+  const { data: run, error: runError } = await client
+    .from("runs")
+    .select("id")
+    .eq("source_filename", filename)
+    .maybeSingle();
+
+  if (runError) {
+    throw new Error(`Failed to look up run: ${runError.message}`);
+  }
+  if (!run) {
+    return null;
+  }
+
+  const { data, error } = await client
+    .from("run_shapes")
+    .select("shape")
+    .eq("run_id", run.id)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Failed to load run shape: ${error.message}`);
+  }
+
+  return data ? (data.shape as RouteShape[]) : null;
+}
+
+export interface RunShapeRow {
+  filename: string;
+  titleLabel: string | null;
+  activityDate: string | null;
+  shape: RouteShape[];
+}
+
+/**
+ * Lists every run's precomputed, fixed-length route shape alongside its
+ * filename/date/title, for route-shape similarity comparisons. This reads a
+ * small, fixed-size payload per run (see run_shapes in supabase/schema.sql)
+ * instead of each run's full-resolution run_points polyline. Runs with no
+ * stored shape (not yet backfilled) are omitted.
+ */
+export async function listRunShapes(): Promise<RunShapeRow[]> {
+  const client = getSupabaseClient();
+  if (!client) {
+    return [];
+  }
+
+  const { data: runs, error: runsError } = await client
+    .from("runs")
+    .select("id, source_filename, activity_date, title_label");
+  if (runsError) {
+    throw new Error(`Failed to list runs: ${runsError.message}`);
+  }
+
+  const { data: shapeRows, error: shapesError } = await client
+    .from("run_shapes")
+    .select("run_id, shape");
+  if (shapesError) {
+    throw new Error(`Failed to load run_shapes: ${shapesError.message}`);
+  }
+
+  const shapesByRunId = new Map<string, RouteShape[]>(
+    (shapeRows ?? []).map((row) => [
+      row.run_id as string,
+      row.shape as RouteShape[],
+    ]),
+  );
+
+  return (runs ?? [])
+    .map((run) => ({
+      filename: run.source_filename as string,
+      titleLabel: (run.title_label as string | null) ?? null,
+      activityDate: (run.activity_date as string | null) ?? null,
+      shape: shapesByRunId.get(run.id as string) ?? [],
+    }))
+    .filter((row) => row.shape.length >= 2);
 }
 
 export interface RunSvgResult {
@@ -253,6 +427,22 @@ export async function upsertRun(input: UpsertRunInput): Promise<boolean> {
     );
     if (pointsError) {
       throw new Error(`Failed to upsert points: ${pointsError.message}`);
+    }
+
+    const shape = normalizeShape(input.points, DEFAULT_SAMPLE_COUNT);
+    if (shape) {
+      const { error: shapeError } = await client.from("run_shapes").upsert(
+        {
+          run_id: runId,
+          shape,
+          sample_count: DEFAULT_SAMPLE_COUNT,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "run_id" },
+      );
+      if (shapeError) {
+        throw new Error(`Failed to upsert shape: ${shapeError.message}`);
+      }
     }
   }
 

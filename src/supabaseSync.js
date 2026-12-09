@@ -1,5 +1,6 @@
 const { createClient } = require("@supabase/supabase-js");
 const config = require("../config");
+const { normalizeShape, DEFAULT_SAMPLE_COUNT } = require("./routeShapeMatcher");
 
 let cachedClient;
 
@@ -130,6 +131,24 @@ async function syncRunToSupabase({
       throw new Error(
         `Failed to upsert run points in Supabase: ${pointsError.message}`,
       );
+    }
+
+    const shape = normalizeShape(points, DEFAULT_SAMPLE_COUNT);
+    if (shape) {
+      const { error: shapeError } = await client.from("run_shapes").upsert(
+        {
+          run_id: runId,
+          shape,
+          sample_count: DEFAULT_SAMPLE_COUNT,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "run_id" },
+      );
+      if (shapeError) {
+        throw new Error(
+          `Failed to upsert run shape in Supabase: ${shapeError.message}`,
+        );
+      }
     }
   }
 

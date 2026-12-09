@@ -1155,7 +1155,32 @@ export default function RunSummary({
                     return (
                       <div
                         key={`best-distance-${row.year}-${row.month}`}
-                        className="run-summary-list-row"
+                        className={`run-summary-list-row ${
+                          row.bestDistanceFilename
+                            ? "run-summary-list-row-clickable"
+                            : ""
+                        }`}
+                        role={row.bestDistanceFilename ? "button" : undefined}
+                        tabIndex={row.bestDistanceFilename ? 0 : undefined}
+                        onClick={() => {
+                          if (!row.bestDistanceFilename) return;
+                          setSelectedRun({
+                            filename: row.bestDistanceFilename,
+                            year: row.year,
+                            month: row.month,
+                          });
+                        }}
+                        onKeyDown={(event) => {
+                          if (!row.bestDistanceFilename) return;
+                          if (event.key !== "Enter" && event.key !== " ")
+                            return;
+                          event.preventDefault();
+                          setSelectedRun({
+                            filename: row.bestDistanceFilename,
+                            year: row.year,
+                            month: row.month,
+                          });
+                        }}
                       >
                         <span className="run-summary-list-date">
                           {dateLabel}
@@ -1229,7 +1254,32 @@ export default function RunSummary({
                     return (
                       <div
                         key={`best-pace-${row.year}-${row.month}`}
-                        className="run-summary-list-row"
+                        className={`run-summary-list-row ${
+                          row.bestPaceFilename
+                            ? "run-summary-list-row-clickable"
+                            : ""
+                        }`}
+                        role={row.bestPaceFilename ? "button" : undefined}
+                        tabIndex={row.bestPaceFilename ? 0 : undefined}
+                        onClick={() => {
+                          if (!row.bestPaceFilename) return;
+                          setSelectedRun({
+                            filename: row.bestPaceFilename,
+                            year: row.year,
+                            month: row.month,
+                          });
+                        }}
+                        onKeyDown={(event) => {
+                          if (!row.bestPaceFilename) return;
+                          if (event.key !== "Enter" && event.key !== " ")
+                            return;
+                          event.preventDefault();
+                          setSelectedRun({
+                            filename: row.bestPaceFilename,
+                            year: row.year,
+                            month: row.month,
+                          });
+                        }}
                       >
                         <span className="run-summary-list-date">
                           {dateLabel}
@@ -1466,11 +1516,18 @@ export default function RunSummary({
 
       {selectedRun && (
         <RunDetailModal
-          key={selectedRun.filename}
           filename={selectedRun.filename}
           fallbackYear={selectedRun.year}
           fallbackMonth={selectedRun.month}
           onClose={() => setSelectedRun(null)}
+          onSelectFilename={(nextFilename) => {
+            const parts = getDatePartsFromFilename(nextFilename);
+            setSelectedRun({
+              filename: nextFilename,
+              year: parts?.year ?? selectedRun.year,
+              month: parts?.month ?? selectedRun.month,
+            });
+          }}
         />
       )}
     </>
