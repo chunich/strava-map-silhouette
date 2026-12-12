@@ -102,7 +102,13 @@ function formatWeekAxisLabel(weekStart: Date): string {
   return `${MONTHS[weekStart.getMonth()]} ${weekStart.getDate()} '${year}`;
 }
 
-export type SummaryView = "calendar" | "gallery" | "best" | "trends" | "runs";
+export type SummaryView =
+  | "home"
+  | "calendar"
+  | "gallery"
+  | "best"
+  | "trends"
+  | "runs";
 
 type RunSummaryProps = {
   images: ImageListItem[];
@@ -338,6 +344,62 @@ export default function RunSummary({
       return parts?.year === activeYear;
     });
   }, [activeYear, images]);
+
+  const homeMonthlyStats = useMemo(() => {
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const currentMonth = now.getMonth() + 1;
+    let previousYear = currentYear;
+    let previousMonth = currentMonth - 1;
+    if (previousMonth < 1) {
+      previousMonth = 12;
+      previousYear -= 1;
+    }
+
+    function statsFor(year: number, month: number) {
+      let runs = 0;
+      let totalMiles = 0;
+      for (const image of images) {
+        const parts = getDatePartsFromFilename(image.filename);
+        if (!parts || parts.year !== year || parts.month !== month) continue;
+        runs += 1;
+        totalMiles += parseMiles(image) ?? 0;
+      }
+      return { runs, totalMiles };
+    }
+
+    return {
+      current: statsFor(currentYear, currentMonth),
+      previous: statsFor(previousYear, previousMonth),
+      currentMonthLabel: MONTHS[currentMonth - 1],
+      previousMonthLabel: MONTHS[previousMonth - 1],
+    };
+  }, [images]);
+
+  const homeYearlyStats = useMemo(() => {
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const previousYear = currentYear - 1;
+
+    function statsFor(year: number) {
+      let runs = 0;
+      let totalMiles = 0;
+      for (const image of images) {
+        const parts = getDatePartsFromFilename(image.filename);
+        if (!parts || parts.year !== year) continue;
+        runs += 1;
+        totalMiles += parseMiles(image) ?? 0;
+      }
+      return { runs, totalMiles };
+    }
+
+    return {
+      current: statsFor(currentYear),
+      previous: statsFor(previousYear),
+      currentYearLabel: String(currentYear),
+      previousYearLabel: String(previousYear),
+    };
+  }, [images]);
 
   const monthlySummaries = useMemo(() => {
     const grouped = new Map<
@@ -879,6 +941,35 @@ export default function RunSummary({
 
   const listRowsCount = listRows.length;
 
+  function renderHomeStatCards(
+    cards: {
+      key: string;
+      label: string;
+      value: string;
+      delta: number;
+      deltaLabel: string;
+    }[],
+  ) {
+    return cards.map((card) => (
+      <div key={card.key} className="run-summary-home-card">
+        <span className="run-summary-home-label">{card.label}</span>
+        <span className="run-summary-home-value">{card.value}</span>
+        <span
+          className={`run-summary-home-delta ${
+            card.delta > 0
+              ? "run-summary-home-delta-up"
+              : card.delta < 0
+                ? "run-summary-home-delta-down"
+                : ""
+          }`}
+        >
+          {card.delta > 0 ? "\u2191" : card.delta < 0 ? "\u2193" : "\u2192"}{" "}
+          {card.deltaLabel}
+        </span>
+      </div>
+    ));
+  }
+
   function getBadge(
     value: number | null,
     yearly: number | undefined,
@@ -919,6 +1010,7 @@ export default function RunSummary({
         <div className="run-summary-view-switcher" role="tablist">
           {(
             [
+              { view: "home", label: "Home" },
               { view: "calendar", label: "Calendar" },
               { view: "gallery", label: "Gallery" },
               { view: "best", label: "Best" },
@@ -931,10 +1023,27 @@ export default function RunSummary({
               type="button"
               role="tab"
               aria-selected={activeView === view}
-              className={`run-summary-view-btn ${activeView === view ? "active" : ""}`}
+              className={`run-summary-view-btn ${view === "home" ? "run-summary-view-btn-home" : ""} ${activeView === view ? "active" : ""}`}
               onClick={() => onViewChange(view)}
+              aria-label={view === "home" ? label : undefined}
+              title={view === "home" ? label : undefined}
             >
-              {label}
+              {view === "home" ? (
+                <svg
+                  viewBox="0 0 24 24"
+                  width="16"
+                  height="16"
+                  aria-hidden="true"
+                  className="run-summary-home-icon"
+                >
+                  <path
+                    fill="currentColor"
+                    d="M12 3.2 2.5 11h2.3v9.1h5.4v-6.2h3.6v6.2h5.4V11h2.3z"
+                  />
+                </svg>
+              ) : (
+                label
+              )}
               {view === "gallery" && (
                 <span
                   role="button"
@@ -992,7 +1101,7 @@ export default function RunSummary({
         </div>
 
         <div className="run-summary-filter-chips">
-          {activeView !== "trends" && (
+          {activeView !== "trends" && activeView !== "home" && (
             <div className="run-summary-year-chips">
               {yearTabs.map((yearTab) => {
                 const isSelected = yearTab === activeYear;
@@ -1015,8 +1124,9 @@ export default function RunSummary({
 
           {activeYear !== "ALL" &&
             activeView !== "best" &&
-            activeView !== "trends" && (
-              // Hide month chips while BEST/TRENDS is open to reinforce their own scope.
+            activeView !== "trends" &&
+            activeView !== "home" && (
+              // Hide month chips while BEST/TRENDS/HOME is open to reinforce their own scope.
               <div className="run-summary-month-chips">
                 {MONTHS.map((monthName, index) => ({
                   monthName,
@@ -1044,6 +1154,57 @@ export default function RunSummary({
             )}
 
           <div className="run-summary-panel-wrapper">
+            {activeView === "home" && (
+              <div className="run-summary-home">
+                {renderHomeStatCards(
+                  (() => {
+                    const monthRunsDelta =
+                      homeMonthlyStats.current.runs -
+                      homeMonthlyStats.previous.runs;
+                    const monthMilesDelta =
+                      homeMonthlyStats.current.totalMiles -
+                      homeMonthlyStats.previous.totalMiles;
+                    const yearRunsDelta =
+                      homeYearlyStats.current.runs -
+                      homeYearlyStats.previous.runs;
+                    const yearMilesDelta =
+                      homeYearlyStats.current.totalMiles -
+                      homeYearlyStats.previous.totalMiles;
+                    return [
+                      {
+                        key: "month-runs",
+                        label: "Runs this month",
+                        value: String(homeMonthlyStats.current.runs),
+                        delta: monthRunsDelta,
+                        deltaLabel: `${Math.abs(monthRunsDelta)} vs ${homeMonthlyStats.previousMonthLabel}`,
+                      },
+                      {
+                        key: "month-miles",
+                        label: "Total miles this month",
+                        value: homeMonthlyStats.current.totalMiles.toFixed(1),
+                        delta: monthMilesDelta,
+                        deltaLabel: `${Math.abs(monthMilesDelta).toFixed(1)} mi vs ${homeMonthlyStats.previousMonthLabel}`,
+                      },
+                      {
+                        key: "year-runs",
+                        label: "Runs this year",
+                        value: String(homeYearlyStats.current.runs),
+                        delta: yearRunsDelta,
+                        deltaLabel: `${Math.abs(yearRunsDelta)} vs ${homeYearlyStats.previousYearLabel}`,
+                      },
+                      {
+                        key: "year-miles",
+                        label: "Total miles this year",
+                        value: homeYearlyStats.current.totalMiles.toFixed(1),
+                        delta: yearMilesDelta,
+                        deltaLabel: `${Math.abs(yearMilesDelta).toFixed(1)} mi vs ${homeYearlyStats.previousYearLabel}`,
+                      },
+                    ];
+                  })(),
+                )}
+              </div>
+            )}
+
             {activeView === "calendar" &&
               (activeYear !== "ALL" ? (
                 <RunCalendar

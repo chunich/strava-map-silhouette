@@ -712,6 +712,67 @@ a {
   color: #f3f7fd;
 }
 
+.run-summary-view-btn-home {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.35rem 0.6rem;
+}
+
+.run-summary-home-icon {
+  display: block;
+}
+
+.run-summary-home {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.9rem;
+}
+
+@media (max-width: 720px) {
+  .run-summary-home {
+    grid-template-columns: 1fr;
+  }
+}
+
+.run-summary-home-card {
+  background: #212a37;
+  border: solid 1px #3b4758;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem 1.2rem;
+}
+
+.run-summary-home-label {
+  color: #b8c6d8;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.run-summary-home-value {
+  color: #f3f7fd;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.run-summary-home-delta {
+  color: #8a97a8;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.run-summary-home-delta-up {
+  color: #29e483;
+}
+
+.run-summary-home-delta-down {
+  color: #e8546a;
+}
+
 .run-summary-view-sort-toggle {
   background: rgba(255, 255, 255, 0.08);
   border-radius: 999px;

@@ -31,6 +31,7 @@ type YearTab = "ALL" | number;
 type MonthTab = "ALL" | number;
 
 const VALID_SUMMARY_VIEWS: SummaryView[] = [
+  "home",
   "calendar",
   "gallery",
   "best",
