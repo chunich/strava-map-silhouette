@@ -1946,6 +1946,16 @@ a {
   width: 96px;
 }
 
+.run-detail-modal-similar-item-source .run-detail-modal-similar-btn {
+  background: #572626;
+  border-color: #572626;
+}
+
+.run-detail-modal-similar-item-active .run-detail-modal-similar-btn {
+  border-color: #29e483;
+  box-shadow: 0 0 0 2px rgba(41, 228, 131, 0.4);
+}
+
 .run-detail-modal-similar-btn {
   background: rgba(255, 255, 255, 0.06);
   border: solid 1px #263244;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import RunPaceChart, {
   type PaceChartPoint,
   type PaceChartHighlight,
@@ -10,11 +10,24 @@ import type { SimilarRouteMatch } from "@/lib/api-types";
 import {
   BEST_EFFORT_COLS,
   type BestEffortSeconds,
+  formatCalendarDate,
   formatDateFromFilename,
   formatMiles,
   formatPace,
   formatSeconds,
 } from "@/lib/run-format";
+
+function formatActivityDate(activityDate: string | null): string {
+  if (!activityDate) return "";
+  const match = activityDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return activityDate;
+  const formatted = formatCalendarDate(
+    Number(match[1]),
+    Number(match[2]),
+    Number(match[3]),
+  );
+  return formatted === "-" ? activityDate : formatted;
+}
 
 type BestWindow = {
   durationSeconds: number;
@@ -67,6 +80,8 @@ export default function RunDetailModal({
     null,
   );
 
+  const isInternalNavRef = useRef(false);
+
   function loadSimilarRoutes(targetFilename: string) {
     setSimilarRoutesLoading(true);
     setSimilarRoutesError(null);
@@ -80,9 +95,21 @@ export default function RunDetailModal({
       .finally(() => setSimilarRoutesLoading(false));
   }
 
+  function handleSelectSimilarFilename(targetFilename: string) {
+    isInternalNavRef.current = true;
+    onSelectFilename?.(targetFilename);
+  }
+
   useEffect(() => {
     setSelectedKey(null);
-    loadSimilarRoutes(filename);
+    if (isInternalNavRef.current) {
+      // Navigated here by clicking a similar-route match: keep the existing
+      // similar-routes list (and its original source run) intact instead of
+      // refetching a new list rooted at the newly displayed run.
+      isInternalNavRef.current = false;
+    } else {
+      loadSimilarRoutes(filename);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filename]);
 
@@ -290,39 +317,55 @@ export default function RunDetailModal({
 
               {similarRoutes && similarRoutes.length > 0 && (
                 <ul className="run-detail-modal-similar-list">
-                  {similarRoutes.map((match) => (
-                    <li
-                      key={match.filename}
-                      className="run-detail-modal-similar-item"
-                    >
-                      <button
-                        type="button"
-                        className="run-detail-modal-similar-btn"
-                        onClick={() => onSelectFilename?.(match.filename)}
-                        disabled={!onSelectFilename || match.isSource}
+                  {similarRoutes.map((match) => {
+                    const isActive = match.filename === filename;
+                    const itemClassNames = ["run-detail-modal-similar-item"];
+                    if (match.isSource) {
+                      itemClassNames.push(
+                        "run-detail-modal-similar-item-source",
+                      );
+                    }
+                    if (isActive) {
+                      itemClassNames.push(
+                        "run-detail-modal-similar-item-active",
+                      );
+                    }
+                    return (
+                      <li
+                        key={match.filename}
+                        className={itemClassNames.join(" ")}
                       >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={`/api/images/${encodeURIComponent(match.filename)}`}
-                          alt={match.filename}
-                          className="run-detail-modal-similar-thumb"
-                        />
-                        <span className="run-detail-modal-similar-info">
-                          <span className="run-detail-modal-similar-score">
-                            {match.isSource
-                              ? "THIS"
-                              : `${match.score.toFixed(1)}%`}
+                        <button
+                          type="button"
+                          className="run-detail-modal-similar-btn"
+                          onClick={() =>
+                            handleSelectSimilarFilename(match.filename)
+                          }
+                          disabled={!onSelectFilename || isActive}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={`/api/images/${encodeURIComponent(match.filename)}`}
+                            alt={match.filename}
+                            className="run-detail-modal-similar-thumb"
+                          />
+                          <span className="run-detail-modal-similar-info">
+                            <span className="run-detail-modal-similar-score">
+                              {match.isSource
+                                ? "THIS"
+                                : `${match.score.toFixed(1)}%`}
+                            </span>
+                            <span className="run-detail-modal-similar-meta">
+                              {formatActivityDate(match.activityDate)}
+                              {match.titleLabel
+                                ? ` \u00b7 ${match.titleLabel} mi`
+                                : ""}
+                            </span>
                           </span>
-                          <span className="run-detail-modal-similar-meta">
-                            {match.activityDate || ""}
-                            {match.titleLabel
-                              ? ` \u00b7 ${match.titleLabel} mi`
-                              : ""}
-                          </span>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>
