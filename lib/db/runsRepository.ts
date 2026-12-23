@@ -68,6 +68,42 @@ export async function listRuns(): Promise<
   }));
 }
 
+/**
+ * Looks up a single run's filename/date/title directly, independent of
+ * whether it has a run_shapes or run_points row yet. Used as a fallback so
+ * callers (e.g. similar-routes) can still identify "this" run even when its
+ * shape hasn't been backfilled.
+ */
+export async function getRunSummary(filename: string): Promise<{
+  filename: string;
+  titleLabel: string | null;
+  activityDate: string | null;
+} | null> {
+  const client = getSupabaseClient();
+  if (!client) {
+    return null;
+  }
+
+  const { data, error } = await client
+    .from("runs")
+    .select("source_filename, activity_date, title_label")
+    .eq("source_filename", filename)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Failed to look up run: ${error.message}`);
+  }
+  if (!data) {
+    return null;
+  }
+
+  return {
+    filename: data.source_filename as string,
+    titleLabel: (data.title_label as string | null) ?? null,
+    activityDate: (data.activity_date as string | null) ?? null,
+  };
+}
+
 export async function getRunMetadata(
   filename: string,
 ): Promise<ImageMetadata | null> {

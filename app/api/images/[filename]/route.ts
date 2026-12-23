@@ -58,7 +58,7 @@ export async function GET(
               headers: {
                 ETag: etag,
                 ...(lastModified ? { "Last-Modified": lastModified } : {}),
-                "Cache-Control": "no-cache",
+                "Cache-Control": "public, max-age=14400",
                 "X-Data-Source": "supabase",
               },
             });
@@ -71,7 +71,7 @@ export async function GET(
               "Content-Disposition": `inline; filename="${filename}"`,
               ETag: etag,
               ...(lastModified ? { "Last-Modified": lastModified } : {}),
-              "Cache-Control": "no-cache",
+              "Cache-Control": "public, max-age=14400",
               "X-Data-Source": "supabase",
             },
           });
@@ -113,7 +113,7 @@ export async function GET(
         headers: {
           ETag: etag,
           "Last-Modified": lastModified,
-          "Cache-Control": "no-cache",
+          "Cache-Control": "public, max-age=14400",
         },
       });
     }
@@ -121,8 +121,10 @@ export async function GET(
     const cacheHeaders = {
       ETag: etag,
       "Last-Modified": lastModified,
-      // no-cache: revalidate on every request, but allow 304 shortcut
-      "Cache-Control": "no-cache",
+      // Cache for 4h so the browser skips the network entirely instead of
+      // doing a conditional-GET round trip on every request; ETag/Last-
+      // Modified remain so revalidation still works once the cache expires.
+      "Cache-Control": "public, max-age=14400",
       "X-Data-Source": "filesystem",
     };
 

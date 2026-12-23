@@ -619,6 +619,20 @@ a {
   width: 100%;
 }
 
+.image-no-route {
+  align-items: center;
+  color: #5b6779;
+  display: flex;
+  height: 100%;
+  justify-content: center;
+  width: 100%;
+}
+
+.treadmill-icon {
+  height: 42%;
+  width: 42%;
+}
+
 .filename {
   color: #c3cfdf;
   font-size: 0.78rem;
@@ -771,6 +785,170 @@ a {
 
 .run-summary-home-delta-down {
   color: #e8546a;
+}
+
+.year-recap {
+  background: #0f1115;
+  border: solid 1px #263244;
+  border-radius: 14px;
+  color: #e4eaf4;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding: 1.25rem 1.4rem;
+}
+
+.year-recap-empty {
+  color: #8a97a8;
+  font-size: 0.9rem;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.year-recap-header {
+  align-items: flex-end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: space-between;
+}
+
+.year-recap-eyebrow {
+  color: #8a97a8;
+  display: block;
+  font-size: 0.85rem;
+}
+
+.year-recap-year {
+  font-size: 2.6rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.year-recap-range {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  text-align: right;
+}
+
+.year-recap-range-label {
+  color: #8a97a8;
+  font-size: 0.75rem;
+}
+
+.year-recap-range strong {
+  font-size: 0.95rem;
+}
+
+.year-recap-stats {
+  display: grid;
+  gap: 0.9rem;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+@media (max-width: 720px) {
+  .year-recap-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.year-recap-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.year-recap-stat-label {
+  color: #8a97a8;
+  font-size: 0.75rem;
+}
+
+.year-recap-stat-value {
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.year-recap-grid {
+  --cols: 10;
+  display: grid;
+  gap: 2px;
+  grid-template-columns: repeat(10, 1fr);
+}
+
+@media (max-width: 720px) {
+  .year-recap-grid {
+    --cols: 5;
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+
+.year-recap-grid-controls {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.year-recap-tile {
+  align-items: center;
+  aspect-ratio: 1;
+  background: #171c26;
+  border-radius: 4px;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  padding: 10%;
+  position: relative;
+}
+
+.year-recap-tile img {
+  height: 100%;
+  object-fit: contain;
+  width: 100%;
+}
+
+.year-recap-monthly {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.year-recap-monthly-title {
+  color: #8a97a8;
+  font-size: 0.78rem;
+}
+
+.year-recap-monthly-bars {
+  align-items: flex-end;
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(12, 1fr);
+  height: 120px;
+}
+
+.year-recap-month-col {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  justify-content: flex-end;
+  gap: 0.3rem;
+}
+
+.year-recap-month-value {
+  color: #b8c6d8;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.year-recap-month-bar {
+  background: #3b4758;
+  border-radius: 4px 4px 0 0;
+  width: 60%;
+}
+
+.year-recap-month-label {
+  color: #8a97a8;
+  font-size: 0.7rem;
 }
 
 .run-summary-view-sort-toggle {
@@ -965,7 +1143,8 @@ a {
 
 .run-calendar-day-filled {
   background: #1a2333;
-  border: solid 1px #3b4758;
+  border: solid 2px var(--day-color, #3b4758);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.3);
 }
 
 .run-calendar-day-filled .run-summary-thumb {
@@ -1044,7 +1223,7 @@ a {
 }
 
 .run-calendar-mini-day.has-run {
-  background: #a7cf5f;
+  background: var(--day-color, #a7cf5f);
 }
 
 .run-summary {

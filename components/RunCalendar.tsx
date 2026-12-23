@@ -1,6 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
+import {
+  DISTANCE_BUCKETS,
+  getDistanceBucketIndex,
+} from "@/lib/distance-buckets";
 
 export type CalendarDayInfo = {
   totalMiles: number;
@@ -14,6 +18,7 @@ export type CalendarYearOverviewMonth = {
   daysInMonth: number;
   firstWeekday: number;
   dayRunCounts: Record<number, number>;
+  dayMiles: Record<number, number>;
 };
 
 type RunCalendarProps = {
@@ -57,10 +62,18 @@ export default function RunCalendar({
                 (_, i) => i + 1,
               ).map((day) => {
                 const hasRun = (monthInfo.dayRunCounts[day] || 0) > 0;
+                const bucketIndex = hasRun
+                  ? getDistanceBucketIndex(monthInfo.dayMiles[day] ?? 0)
+                  : null;
+                const dayColor =
+                  bucketIndex != null
+                    ? DISTANCE_BUCKETS[bucketIndex].color
+                    : undefined;
                 return (
                   <span
                     key={day}
                     className={`run-calendar-mini-day ${hasRun ? "has-run" : ""}`}
+                    style={{ "--day-color": dayColor } as React.CSSProperties}
                     title={`${monthInfo.label} ${day}${activeYear ? `, ${activeYear}` : ""}`}
                   />
                 );
@@ -90,6 +103,13 @@ export default function RunCalendar({
         ))}
         {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((day) => {
           const info = dayMap.get(day);
+          const bucketIndex = info
+            ? getDistanceBucketIndex(info.totalMiles)
+            : null;
+          const dayColor =
+            bucketIndex != null
+              ? DISTANCE_BUCKETS[bucketIndex].color
+              : undefined;
 
           if (!info) {
             return (
@@ -106,6 +126,7 @@ export default function RunCalendar({
             <span
               key={day}
               className="run-calendar-day run-calendar-day-filled"
+              style={{ "--day-color": dayColor } as React.CSSProperties}
             >
               {renderThumbnail(
                 info.thumbnailFilename,

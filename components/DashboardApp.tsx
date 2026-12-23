@@ -37,6 +37,7 @@ const VALID_SUMMARY_VIEWS: SummaryView[] = [
   "best",
   "trends",
   "runs",
+  "recap",
 ];
 
 function isSummaryView(value: unknown): value is SummaryView {

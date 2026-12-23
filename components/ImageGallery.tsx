@@ -2,6 +2,8 @@
 
 import { useLayoutEffect, useMemo, useRef } from "react";
 import type { ImageListItem } from "@/lib/api-types";
+import { useHasRoute } from "@/hooks/useHasRoute";
+import TreadmillIcon from "@/components/TreadmillIcon";
 
 type ImageGalleryProps = {
   images: ImageListItem[];
@@ -147,102 +149,28 @@ export default function ImageGallery({
         } as React.CSSProperties
       }
     >
-      {filteredImages.map(({ filename, metadata }) => {
-        const category = getDistanceCategory(metadata);
-
-        return (
-          <div
-            key={filename}
-            data-category={category}
-            ref={(element) => {
-              if (element) {
-                cardRefs.current.set(filename, element);
-              } else {
-                cardRefs.current.delete(filename);
-              }
-            }}
-            className="image-card"
-            onMouseEnter={() => {
-              hoveredCategoryRef.current = category;
-              updateCardStyles();
-            }}
-            onMouseLeave={() => {
-              hoveredCategoryRef.current = null;
-              updateCardStyles();
-            }}
-          >
-            <div
-              className="image-thumb"
-              onFocus={() => {
-                hoveredCategoryRef.current = category;
-                updateCardStyles();
-              }}
-              onBlur={() => {
-                hoveredCategoryRef.current = null;
-                updateCardStyles();
-              }}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={`/api/images/${encodeURIComponent(filename)}`}
-                alt={filename}
-                onError={(e) => {
-                  (e.currentTarget as HTMLImageElement).style.opacity = "0.3";
-                  (e.currentTarget as HTMLImageElement).alt =
-                    `Failed to load: ${filename}`;
-                }}
-              />
-              {showImageOverlay && metadata?.titleLabel && (
-                <div className="image-overlay-title">
-                  <span className="overlay-label">
-                    {metadata.titleLabel}
-                    <span className="overlay-label-unit"> mi</span>
-                  </span>
-                  {imageColumns <= 7 &&
-                    metadata.metrics &&
-                    (() => {
-                      const distMiles = Number.parseFloat(
-                        metadata.titleLabel ?? "",
-                      );
-                      const actTime = metadata.metrics.activityTime;
-                      const avgPaceSeconds =
-                        Number.isFinite(actTime) &&
-                        Number.isFinite(distMiles) &&
-                        distMiles > 0
-                          ? (actTime as number) / distMiles
-                          : null;
-                      return (
-                        <div className="overlay-metrics">
-                          {avgPaceSeconds != null && (
-                            <span>⏱ {formatSeconds(avgPaceSeconds)}/mi</span>
-                          )}
-                          {metadata.metrics.avgHeartRate != null && (
-                            <span>♥ {metadata.metrics.avgHeartRate} avg</span>
-                          )}
-                          {metadata.metrics.maxHeartRate != null && (
-                            <span>♥ {metadata.metrics.maxHeartRate} max</span>
-                          )}
-                          {metadata.metrics.bestMileSeconds != null && (
-                            <span>
-                              🏅{" "}
-                              {formatSeconds(metadata.metrics.bestMileSeconds)}{" "}
-                              best
-                            </span>
-                          )}
-                        </div>
-                      );
-                    })()}
-                </div>
-              )}
-            </div>
-            {!hideFilenames ? (
-              <div className="filename" title={filename}>
-                {filename}
-              </div>
-            ) : null}
-          </div>
-        );
-      })}
+      {filteredImages.map(({ filename, metadata }) => (
+        <ImageGalleryCard
+          key={filename}
+          filename={filename}
+          metadata={metadata}
+          category={getDistanceCategory(metadata)}
+          showImageOverlay={showImageOverlay}
+          imageColumns={imageColumns}
+          hideFilenames={hideFilenames}
+          registerCardRef={(element) => {
+            if (element) {
+              cardRefs.current.set(filename, element);
+            } else {
+              cardRefs.current.delete(filename);
+            }
+          }}
+          onHoverCategory={(category) => {
+            hoveredCategoryRef.current = category;
+            updateCardStyles();
+          }}
+        />
+      ))}
     </div>
   );
 
@@ -262,4 +190,103 @@ export default function ImageGallery({
       card.classList.toggle("is-dim", hovered !== null && category !== hovered);
     });
   }
+}
+
+function ImageGalleryCard({
+  filename,
+  metadata,
+  category,
+  showImageOverlay,
+  imageColumns,
+  hideFilenames,
+  registerCardRef,
+  onHoverCategory,
+}: {
+  filename: string;
+  metadata?: ImageListItem["metadata"];
+  category: number | null;
+  showImageOverlay: boolean;
+  imageColumns: number;
+  hideFilenames: boolean;
+  registerCardRef: (element: HTMLDivElement | null) => void;
+  onHoverCategory: (category: number | null) => void;
+}) {
+  const hasRoute = useHasRoute(filename);
+
+  return (
+    <div
+      data-category={category}
+      ref={registerCardRef}
+      className="image-card"
+      onMouseEnter={() => onHoverCategory(category)}
+      onMouseLeave={() => onHoverCategory(null)}
+    >
+      <div
+        className="image-thumb"
+        onFocus={() => onHoverCategory(category)}
+        onBlur={() => onHoverCategory(null)}
+      >
+        {hasRoute ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={`/api/images/${encodeURIComponent(filename)}`}
+            alt={filename}
+            onError={(e) => {
+              (e.currentTarget as HTMLImageElement).style.opacity = "0.3";
+              (e.currentTarget as HTMLImageElement).alt =
+                `Failed to load: ${filename}`;
+            }}
+          />
+        ) : (
+          <div className="image-no-route" title="Indoor / treadmill run">
+            <TreadmillIcon className="treadmill-icon" />
+          </div>
+        )}
+        {showImageOverlay && metadata?.titleLabel && (
+          <div className="image-overlay-title">
+            <span className="overlay-label">
+              {metadata.titleLabel}
+              <span className="overlay-label-unit"> mi</span>
+            </span>
+            {imageColumns <= 7 &&
+              metadata.metrics &&
+              (() => {
+                const distMiles = Number.parseFloat(metadata.titleLabel ?? "");
+                const actTime = metadata.metrics.activityTime;
+                const avgPaceSeconds =
+                  Number.isFinite(actTime) &&
+                  Number.isFinite(distMiles) &&
+                  distMiles > 0
+                    ? (actTime as number) / distMiles
+                    : null;
+                return (
+                  <div className="overlay-metrics">
+                    {avgPaceSeconds != null && (
+                      <span>⏱ {formatSeconds(avgPaceSeconds)}/mi</span>
+                    )}
+                    {metadata.metrics.avgHeartRate != null && (
+                      <span>♥ {metadata.metrics.avgHeartRate} avg</span>
+                    )}
+                    {metadata.metrics.maxHeartRate != null && (
+                      <span>♥ {metadata.metrics.maxHeartRate} max</span>
+                    )}
+                    {metadata.metrics.bestMileSeconds != null && (
+                      <span>
+                        🏅 {formatSeconds(metadata.metrics.bestMileSeconds)}{" "}
+                        best
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
+          </div>
+        )}
+      </div>
+      {!hideFilenames ? (
+        <div className="filename" title={filename}>
+          {filename}
+        </div>
+      ) : null}
+    </div>
+  );
 }

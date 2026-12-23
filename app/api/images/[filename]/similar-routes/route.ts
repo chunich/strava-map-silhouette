@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
   getRunPoints,
   getRunShape,
+  getRunSummary,
   isSupabaseConfigured,
   listRunShapes,
   listRunsWithPoints,
@@ -176,6 +177,23 @@ export async function GET(
             : null;
         })
         .filter((row): row is SimilarRouteMatch => row !== null);
+    }
+
+    // If this run hasn't been backfilled into run_shapes/run_points yet (or
+    // its filename otherwise didn't turn up in either candidate list), we
+    // can still identify "this" run directly instead of silently dropping
+    // the "THIS" entry from the results.
+    if (!sourceRun) {
+      const summary = await getRunSummary(filename);
+      if (summary) {
+        sourceRun = {
+          filename: summary.filename,
+          titleLabel: summary.titleLabel,
+          activityDate: summary.activityDate,
+          score: 100,
+          isSource: true,
+        };
+      }
     }
 
     matches.sort((a, b) => b.score - a.score);

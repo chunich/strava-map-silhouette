@@ -10,6 +10,7 @@ import RunCalendar, {
 } from "@/components/RunCalendar";
 import RunDetailModal from "@/components/RunDetailModal";
 import TrendsBarChart from "@/components/TrendsBarChart";
+import YearRecap from "@/components/YearRecap";
 import {
   BEST_EFFORT_COLS,
   type BestEffortSeconds,
@@ -21,29 +22,10 @@ import {
   formatSeconds,
   getDatePartsFromFilename,
 } from "@/lib/run-format";
-
-type DistanceBucketDef = {
-  label: string;
-  range: string;
-  color: string;
-};
-
-const DISTANCE_BUCKETS: DistanceBucketDef[] = [
-  { label: "< 5K", range: "< 3.1 mi", color: "#e88ac4" },
-  { label: "5K - 10K", range: "3.1 - 6.2 mi", color: "#e8a631" },
-  { label: "10K - Half", range: "6.2 - 13.1 mi", color: "#3b55ff" },
-  { label: "Half - Full", range: "13.1 - 26.2 mi", color: "#9c2abc" },
-  { label: "Marathon+", range: ">= 26.2 mi", color: "#29e483" },
-];
-
-function getDistanceBucketIndex(distanceMiles: number | null): number | null {
-  if (distanceMiles == null) return null;
-  if (distanceMiles >= 26.2) return 4;
-  if (distanceMiles >= 13.1) return 3;
-  if (distanceMiles >= 6.2) return 2;
-  if (distanceMiles >= 3.1) return 1;
-  return 0;
-}
+import {
+  DISTANCE_BUCKETS,
+  getDistanceBucketIndex,
+} from "@/lib/distance-buckets";
 
 function parseMiles(image: ImageListItem): number | null {
   const raw = image.metadata?.titleLabel;
@@ -108,7 +90,8 @@ export type SummaryView =
   | "gallery"
   | "best"
   | "trends"
-  | "runs";
+  | "runs"
+  | "recap";
 
 type RunSummaryProps = {
   images: ImageListItem[];
@@ -678,6 +661,7 @@ export default function RunSummary({
     if (typeof activeYear !== "number" || activeMonth !== "ALL") return [];
 
     const perMonth: Record<number, Record<number, number>> = {};
+    const perMonthMiles: Record<number, Record<number, number>> = {};
     for (const image of images) {
       const parts = getDatePartsFromFilename(image.filename);
       if (!parts || parts.year !== activeYear) continue;
@@ -685,6 +669,10 @@ export default function RunSummary({
       perMonth[parts.month] = perMonth[parts.month] || {};
       perMonth[parts.month][parts.day] =
         (perMonth[parts.month][parts.day] || 0) + 1;
+
+      perMonthMiles[parts.month] = perMonthMiles[parts.month] || {};
+      perMonthMiles[parts.month][parts.day] =
+        (perMonthMiles[parts.month][parts.day] || 0) + (parseMiles(image) ?? 0);
     }
 
     return MONTHS.map((label, index) => {
@@ -695,6 +683,7 @@ export default function RunSummary({
         daysInMonth: getDaysInMonth(activeYear, month),
         firstWeekday: getFirstWeekdayOfMonth(activeYear, month),
         dayRunCounts: perMonth[month] || {},
+        dayMiles: perMonthMiles[month] || {},
       };
     });
   }, [activeYear, activeMonth, images]);
@@ -1016,6 +1005,7 @@ export default function RunSummary({
               { view: "best", label: "Best" },
               { view: "trends", label: "Trends" },
               { view: "runs", label: `Runs` },
+              { view: "recap", label: "Recap" },
             ] as { view: SummaryView; label: string }[]
           ).map(({ view, label }) => (
             <button
@@ -1125,8 +1115,9 @@ export default function RunSummary({
           {activeYear !== "ALL" &&
             activeView !== "best" &&
             activeView !== "trends" &&
-            activeView !== "home" && (
-              // Hide month chips while BEST/TRENDS/HOME is open to reinforce their own scope.
+            activeView !== "home" &&
+            activeView !== "recap" && (
+              // Hide month chips while BEST/TRENDS/HOME/RECAP is open to reinforce their own scope.
               <div className="run-summary-month-chips">
                 {MONTHS.map((monthName, index) => ({
                   monthName,
@@ -1154,6 +1145,18 @@ export default function RunSummary({
             )}
 
           <div className="run-summary-panel-wrapper">
+            {activeView === "recap" && (
+              <YearRecap
+                images={images}
+                year={
+                  activeYear === "ALL"
+                    ? ((yearTabs.find((tab) => tab !== "ALL") as number) ??
+                      new Date().getFullYear())
+                    : activeYear
+                }
+              />
+            )}
+
             {activeView === "home" && (
               <div className="run-summary-home">
                 {renderHomeStatCards(
