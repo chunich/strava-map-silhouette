@@ -119,9 +119,7 @@ export default function DropZone({
       ) : (
         <>
           <span className="drop-zone-label">
-            {isDragging
-              ? "Release to process"
-              : "Drop .gpx / .tcx / .fit to process"}
+            {isDragging ? "Release to process" : "Drop to process"}
           </span>
           <label className={`drop-zone-browse${busy ? " disabled" : ""}`}>
             or browse

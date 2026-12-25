@@ -1,4 +1,6 @@
 import Link from "next/link";
+import DropZone from "@/components/DropZone";
+import type { GenerateImagesResponse } from "@/lib/api-types";
 
 type ControlBarProps = {
   healthStatus: "checking" | "ok" | "error";
@@ -7,6 +9,8 @@ type ControlBarProps = {
   onRefresh: () => void;
   onRefreshMetadata: () => void;
   onGenerateFromFiles: () => void;
+  onDropZoneProcessed: (response: GenerateImagesResponse) => void;
+  onDropZoneError: (message: string) => void;
 };
 
 export default function ControlBar({
@@ -16,6 +20,8 @@ export default function ControlBar({
   onRefresh,
   onRefreshMetadata,
   onGenerateFromFiles,
+  onDropZoneProcessed,
+  onDropZoneError,
 }: ControlBarProps) {
   const healthText =
     healthStatus === "ok"
@@ -43,6 +49,11 @@ export default function ControlBar({
           <button type="button" onClick={onGenerateFromFiles} disabled={busy}>
             {gpxLabel}
           </button>
+          <DropZone
+            disabled={busy}
+            onProcessed={onDropZoneProcessed}
+            onError={onDropZoneError}
+          />
         </>
       )}
 

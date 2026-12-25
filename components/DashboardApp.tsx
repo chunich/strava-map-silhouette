@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import ControlBar from "@/components/ControlBar";
-import DropZone from "@/components/DropZone";
 import RunSummary, { type SummaryView } from "@/components/RunSummary";
 import StatusBanner from "@/components/StatusBanner";
 import {
@@ -254,17 +253,11 @@ export default function DashboardApp() {
         onGenerateFromFiles={() => {
           void runGenerateFromFiles();
         }}
+        onDropZoneProcessed={(response) => {
+          void handleDropZoneProcessed(response);
+        }}
+        onDropZoneError={handleDropZoneError}
       />
-
-      {WRITE_ACTIONS_ENABLED && (
-        <DropZone
-          disabled={Boolean(loadingAction)}
-          onProcessed={(response) => {
-            void handleDropZoneProcessed(response);
-          }}
-          onError={handleDropZoneError}
-        />
-      )}
 
       {status ? (
         <StatusBanner
