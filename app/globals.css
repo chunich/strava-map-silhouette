@@ -816,11 +816,11 @@ a {
 .year-recap-eyebrow {
   color: #8a97a8;
   display: block;
-  font-size: 0.85rem;
+  font-size: 0.7rem;
 }
 
 .year-recap-year {
-  font-size: 2.6rem;
+  font-size: 1.8rem;
   font-weight: 800;
   line-height: 1.1;
 }
@@ -834,23 +834,17 @@ a {
 
 .year-recap-range-label {
   color: #8a97a8;
-  font-size: 0.75rem;
+  font-size: 0.65rem;
 }
 
 .year-recap-range strong {
-  font-size: 0.95rem;
+  font-size: 0.8rem;
 }
 
 .year-recap-stats {
   display: grid;
   gap: 0.9rem;
   grid-template-columns: repeat(4, 1fr);
-}
-
-@media (max-width: 720px) {
-  .year-recap-stats {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 
 .year-recap-stat {
@@ -861,11 +855,11 @@ a {
 
 .year-recap-stat-label {
   color: #8a97a8;
-  font-size: 0.75rem;
+  font-size: 0.65rem;
 }
 
 .year-recap-stat-value {
-  font-size: 1.6rem;
+  font-size: 1.2rem;
   font-weight: 800;
 }
 
@@ -876,16 +870,19 @@ a {
   grid-template-columns: repeat(10, 1fr);
 }
 
-@media (max-width: 720px) {
-  .year-recap-grid {
-    --cols: 5;
-    grid-template-columns: repeat(5, 1fr);
-  }
-}
-
 .year-recap-grid-controls {
   display: flex;
   justify-content: flex-end;
+}
+
+@media (max-width: 720px) {
+  .year-recap-grid-controls {
+    display: none;
+  }
+
+  .year-recap-tile .image-overlay-title {
+    display: none;
+  }
 }
 
 .year-recap-tile {
@@ -914,7 +911,7 @@ a {
 
 .year-recap-monthly-title {
   color: #8a97a8;
-  font-size: 0.78rem;
+  font-size: 0.68rem;
 }
 
 .year-recap-monthly-bars {
@@ -936,7 +933,7 @@ a {
 
 .year-recap-month-value {
   color: #b8c6d8;
-  font-size: 0.7rem;
+  font-size: 0.6rem;
   font-weight: 700;
 }
 
@@ -948,7 +945,7 @@ a {
 
 .year-recap-month-label {
   color: #8a97a8;
-  font-size: 0.7rem;
+  font-size: 0.6rem;
 }
 
 .run-summary-view-sort-toggle {
