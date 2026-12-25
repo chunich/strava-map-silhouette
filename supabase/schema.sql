@@ -1,4 +1,4 @@
--- Supabase schema for strava-map-silhouette
+-- Supabase schema for runner-map-silhouette
 -- Run this once in the Supabase SQL editor (or via `supabase db push`) after
 -- creating a new project, before running scripts/backfillToSupabase.js.
 

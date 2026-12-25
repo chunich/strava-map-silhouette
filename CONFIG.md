@@ -46,13 +46,6 @@ This application uses a `.env` file for configuration. All settings can be custo
 - Common values: `Running`, `Cycling`, `Walking`, `Hiking`
 - Example: `FILTER_TYPE=Cycling`
 
-### Strava
-
-**ACTIVITY_LOOKUP_DAYS** (default: `30`)
-
-- Number of days of recent activity to fetch for `GET /api/strava/activities`
-- Example: `ACTIVITY_LOOKUP_DAYS=14`
-
 ### Draw Options - Image Dimensions
 
 **IMAGE_SIZE** (default: `500`)
@@ -109,8 +102,8 @@ TRACK_COLOR=#2ab6e8
 ### Custom Directory Structure
 
 ```env
-SOURCE_DIR=/Users/username/Documents/strava-exports
-OUTPUT_DIR=/Users/username/Documents/strava-images
+SOURCE_DIR=/Users/username/Documents/exports
+OUTPUT_DIR=/Users/username/Documents/images
 ```
 
 ## Notes

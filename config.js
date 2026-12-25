@@ -2,11 +2,6 @@ const { tcx } = require("@tmcw/togeojson");
 
 require("dotenv").config();
 
-const activityLookupDays = Number.parseInt(
-  process.env.ACTIVITY_LOOKUP_DAYS || "30",
-  10,
-);
-
 /**
  * Centralized configuration for the application
  * Reads from environment variables with sensible defaults
@@ -49,16 +44,6 @@ const config = {
     },
   },
 
-  strava: {
-    clientId: process.env.STRAVA_CLIENT_ID,
-    clientSecret: process.env.STRAVA_CLIENT_SECRET,
-    accessToken: process.env.STRAVA_ACCESS_TOKEN,
-    refreshToken: process.env.STRAVA_REFRESH_TOKEN,
-    activityLookupDays: Number.isNaN(activityLookupDays)
-      ? 30
-      : activityLookupDays,
-  },
-
   // Supabase (Postgres + Storage) configuration. When unset, DB-backed
   // reads/writes are skipped and the app falls back to the local
   // output_files/source_files directories.
@@ -82,7 +67,7 @@ const config = {
 
   // Feature flags
   features: {
-    // Disable filesystem-write routes/UI (upload, generate, stitch,
+    // Disable filesystem-write routes/UI (upload, generate,
     // refresh-metadata) for read-only hosted deployments (e.g. Netlify,
     // Vercel) where the filesystem is ephemeral. Defaults to enabled so
     // local dev keeps working without any env changes.

@@ -18,7 +18,6 @@ Common variables:
 - `SOURCE_DIR` - Directory containing GPX/TCX/FIT files
 - `OUTPUT_DIR` - Directory for generated SVG/PNG files
 - `FILTER_TYPE` - Activity type filter
-- `ACTIVITY_LOOKUP_DAYS` - Number of recent days fetched by `GET /api/strava/activities`
 - `IMAGE_WIDTH` - Output image width
 - `IMAGE_HEIGHT` - Output image height
 
@@ -28,16 +27,12 @@ Common variables:
 - `GET /api/images`
 - `GET /api/images/:filename`
 - `POST /api/images/generate`
-- `POST /api/images/generate-from-strava`
-- `POST /api/images/stitch`
-- `GET /api/strava/activities`
 
 ## Quick Checks
 
 ```bash
 curl http://localhost:3000/api/health
 curl http://localhost:3000/api/images
-curl http://localhost:3000/api/strava/activities
 ```
 
 ## Legacy Note

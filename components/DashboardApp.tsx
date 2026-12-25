@@ -5,20 +5,15 @@ import ControlBar from "@/components/ControlBar";
 import DropZone from "@/components/DropZone";
 import RunSummary, { type SummaryView } from "@/components/RunSummary";
 import StatusBanner from "@/components/StatusBanner";
-import StravaActivityList from "@/components/StravaActivityList";
 import {
   generateImages,
-  generateImagesFromStrava,
   refreshMetadata,
-  stitchImages,
   uploadAndProcessFiles,
 } from "@/lib/api-client";
-import { isRunningActivity } from "@/lib/activity-format";
 import type { StatusTone } from "@/lib/api-types";
 import { useHealthStatus } from "@/hooks/useHealthStatus";
 import { useImageList } from "@/hooks/useImageList";
 import { usePersistentState } from "@/hooks/usePersistentState";
-import { useStravaActivities } from "@/hooks/useStravaActivities";
 
 type StatusState = {
   tone: StatusTone;
@@ -26,7 +21,6 @@ type StatusState = {
   links?: Array<{ label: string; href: string }>;
 };
 
-type OpenSection = "activities" | null;
 type YearTab = "ALL" | number;
 type MonthTab = "ALL" | number;
 
@@ -108,15 +102,9 @@ export default function DashboardApp() {
     isRefreshing: imagesLoading,
     refreshImages: reloadImages,
   } = useImageList();
-  const {
-    activities,
-    isLoading: activitiesLoading,
-    loadActivities,
-  } = useStravaActivities();
   const [loadingAction, setLoadingAction] = useState<string | null>(null);
   const [status, setStatus] = useState<StatusState | null>(null);
   const [imageError, setImageError] = useState<string | null>(null);
-  const [activitiesError, setActivitiesError] = useState<string | null>(null);
   const [hideFilenames, setHideFilenames] = useState(true);
   const [showImageOverlay, setShowImageOverlay] = useState(true);
   const [imageColumns, setImageColumns] = usePersistentState(
@@ -130,8 +118,6 @@ export default function DashboardApp() {
   const [runsSortDirection, setRunsSortDirection] = useState<"asc" | "desc">(
     "desc",
   );
-  const [showRunningOnly, setShowRunningOnly] = useState(false);
-  const [openSection, setOpenSection] = useState<OpenSection>(null);
   const [activeView, setActiveView] = usePersistentState<SummaryView>(
     "runner-tracker:activeView",
     "calendar",
@@ -147,13 +133,6 @@ export default function DashboardApp() {
 
   const dismissStatus = useCallback(() => {
     setStatus(null);
-  }, []);
-  const visibleActivityCount = showRunningOnly
-    ? activities.filter((activity) => isRunningActivity(activity)).length
-    : activities.length;
-
-  const toggleSection = useCallback((section: Exclude<OpenSection, null>) => {
-    setOpenSection((current) => (current === section ? null : section));
   }, []);
 
   const refreshImages = useCallback(
@@ -251,77 +230,6 @@ export default function DashboardApp() {
     }
   }, [refreshImages]);
 
-  const runGenerateFromStrava = useCallback(async () => {
-    setLoadingAction("strava");
-    setStatus({ tone: "info", message: "Generating images from Strava..." });
-    try {
-      const response = await generateImagesFromStrava();
-      setStatus({
-        tone: "success",
-        message: `Generated ${response.summary.successful} of ${response.summary.total} Strava image(s).${response.summary.failed ? ` ${response.summary.failed} failed.` : ""}${response.summary.skipped ? ` ${response.summary.skipped} skipped.` : ""}`,
-      });
-      await refreshImages();
-    } catch (error) {
-      setStatus({
-        tone: "error",
-        message:
-          error instanceof Error ? error.message : "Strava generation failed",
-      });
-    } finally {
-      setLoadingAction(null);
-    }
-  }, [refreshImages]);
-
-  const runStitch = useCallback(async () => {
-    setLoadingAction("stitch");
-    setStatus({ tone: "info", message: "Stitching images..." });
-    try {
-      const response = await stitchImages();
-      const stitchedLinks = response.results
-        .filter((result) => Boolean(result.success && result.pngFile))
-        .map((result) => ({
-          label: String(result.pngFile),
-          href: `/api/images/${encodeURIComponent(String(result.pngFile))}`,
-        }));
-
-      setStatus({
-        tone: "success",
-        message: `Stitch complete for ${response.summary.successful} year(s).`,
-        links: stitchedLinks,
-      });
-    } catch (error) {
-      setStatus({
-        tone: "error",
-        message: error instanceof Error ? error.message : "Stitch failed",
-      });
-    } finally {
-      setLoadingAction(null);
-    }
-  }, []);
-
-  const loadStravaActivities = useCallback(async () => {
-    setLoadingAction("load-strava");
-    setStatus({ tone: "info", message: "Loading Strava activities..." });
-    setActivitiesError(null);
-    try {
-      const response = await loadActivities();
-      setOpenSection("activities");
-      setStatus({
-        tone: "success",
-        message: `${response.message} Showing ${response.activities.length} activities.`,
-      });
-    } catch (error) {
-      const msg =
-        error instanceof Error
-          ? error.message
-          : "Failed to load Strava activities";
-      setActivitiesError(msg);
-      setStatus({ tone: "error", message: msg });
-    } finally {
-      setLoadingAction(null);
-    }
-  }, [loadActivities]);
-
   useEffect(() => {
     async function bootstrap() {
       await refreshHealth();
@@ -345,15 +253,6 @@ export default function DashboardApp() {
         }}
         onGenerateFromFiles={() => {
           void runGenerateFromFiles();
-        }}
-        onGenerateFromStrava={() => {
-          void runGenerateFromStrava();
-        }}
-        onStitch={() => {
-          void runStitch();
-        }}
-        onLoadStrava={() => {
-          void loadStravaActivities();
         }}
       />
 
@@ -400,38 +299,6 @@ export default function DashboardApp() {
         imagesLoading={imagesLoading}
         imageError={imageError}
       />
-
-      <section className="dashboard-section" style={{ display: "none" }}>
-        <h2 className="accordion-heading">
-          <button
-            type="button"
-            className="accordion-toggle"
-            aria-expanded={openSection === "activities"}
-            aria-controls="activities-panel"
-            onClick={() => toggleSection("activities")}
-          >
-            <span>Strava Activities ({visibleActivityCount})</span>
-            <span className="accordion-icon" aria-hidden="true">
-              {openSection === "activities" ? "-" : "+"}
-            </span>
-          </button>
-        </h2>
-        <div
-          id="activities-panel"
-          className={`accordion-panel ${openSection === "activities" ? "expanded" : "collapsed"}`}
-          aria-hidden={openSection !== "activities"}
-        >
-          <div className="accordion-panel-content">
-            <StravaActivityList
-              activities={activities}
-              showRunningOnly={showRunningOnly}
-              onToggleRunningOnly={setShowRunningOnly}
-              isLoading={activitiesLoading}
-              error={activitiesError}
-            />
-          </div>
-        </div>
-      </section>
     </main>
   );
 }

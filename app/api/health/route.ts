@@ -8,7 +8,6 @@ export async function GET() {
       sourceDir: config.paths.sourceDir,
       outputDir: config.paths.outputDir,
       filterType: config.filter.type,
-      activityLookupDays: config.strava.activityLookupDays,
     },
   });
 }

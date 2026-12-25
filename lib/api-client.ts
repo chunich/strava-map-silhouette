@@ -1,13 +1,10 @@
 import type {
   ApiErrorPayload,
-  GenerateFromStravaResponse,
   GenerateImagesResponse,
   HealthResponse,
   ImageListResponse,
   RefreshMetadataResponse,
   SimilarRoutesResponse,
-  StitchResponse,
-  StravaActivitiesResponse,
 } from "@/lib/api-types";
 
 export class ApiError extends Error {
@@ -74,26 +71,6 @@ export function generateImages() {
   return fetchJson<GenerateImagesResponse>("/api/images/generate", {
     method: "POST",
   });
-}
-
-export function generateImagesFromStrava(after?: number, before?: number) {
-  return fetchJson<GenerateFromStravaResponse>(
-    "/api/images/generate-from-strava",
-    {
-      method: "POST",
-      body: JSON.stringify({ after, before }),
-    },
-  );
-}
-
-export function stitchImages() {
-  return fetchJson<StitchResponse>("/api/images/stitch", {
-    method: "POST",
-  });
-}
-
-export function getStravaActivities() {
-  return fetchJson<StravaActivitiesResponse>("/api/strava/activities");
 }
 
 export function refreshMetadata() {

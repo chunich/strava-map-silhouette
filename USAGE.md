@@ -1,6 +1,6 @@
 # Usage Examples
 
-This document provides detailed examples of how to use the strava-map-silhouette application.
+This document provides detailed examples of how to use the runner-map-silhouette application.
 
 ## Prerequisites
 
@@ -70,7 +70,7 @@ npm start examples/run_example.gpx
 
 To process your own GPX/TCX/FIT files:
 
-1. Export your activities from Garmin/COROS/Strava as GPX/TCX/FIT files
+1. Export your activities from Garmin/COROS as GPX/TCX/FIT files
 2. Place them in a directory (e.g., `my-activities/`)
 3. Run the processor:
 

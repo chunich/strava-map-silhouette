@@ -7,9 +7,6 @@ type ControlBarProps = {
   onRefresh: () => void;
   onRefreshMetadata: () => void;
   onGenerateFromFiles: () => void;
-  onGenerateFromStrava: () => void;
-  onStitch: () => void;
-  onLoadStrava: () => void;
 };
 
 export default function ControlBar({
@@ -19,9 +16,6 @@ export default function ControlBar({
   onRefresh,
   onRefreshMetadata,
   onGenerateFromFiles,
-  onGenerateFromStrava,
-  onStitch,
-  onLoadStrava,
 }: ControlBarProps) {
   const healthText =
     healthStatus === "ok"
@@ -35,10 +29,6 @@ export default function ControlBar({
   const refreshLabel =
     loadingAction === "refresh" ? "Refreshing..." : "Refresh";
   const gpxLabel = loadingAction === "gpx" ? "Generating..." : "GPX/TCX/FIT";
-  const stravaLabel = loadingAction === "strava" ? "Generating..." : "Strava";
-  const stitchLabel = loadingAction === "stitch" ? "Stitching..." : "Stitch";
-  const loadStravaLabel =
-    loadingAction === "load-strava" ? "Loading..." : "Load Strava";
 
   return (
     <div className="control-bar" aria-busy={busy}>
@@ -53,17 +43,8 @@ export default function ControlBar({
           <button type="button" onClick={onGenerateFromFiles} disabled={busy}>
             {gpxLabel}
           </button>
-          <button type="button" onClick={onGenerateFromStrava} disabled={busy}>
-            {stravaLabel}
-          </button>
-          <button type="button" onClick={onStitch} disabled={busy}>
-            {stitchLabel}
-          </button>
         </>
       )}
-      {/* <button type="button" onClick={onLoadStrava} disabled={busy}>
-        {loadStravaLabel}
-      </button> */}
 
       {!writeActionsEnabled && (
         <span className="control-bar-readonly-note">Read-only mode</span>

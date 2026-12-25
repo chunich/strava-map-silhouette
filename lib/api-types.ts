@@ -12,7 +12,6 @@ export type HealthResponse = {
     sourceDir: string;
     outputDir: string;
     filterType: string;
-    activityLookupDays: number;
   };
 };
 
@@ -88,58 +87,4 @@ export type GenerateImagesResponse = {
     skipped?: number;
   };
   results: GeneratedImageResult[];
-};
-
-export type GenerateFromStravaResponse = {
-  message: string;
-  summary: {
-    total: number;
-    successful: number;
-    failed: number;
-    skipped: number;
-  };
-};
-
-export type StitchResult = {
-  year: string;
-  filename?: string;
-  imageCount?: number;
-  totalImages?: number;
-  grid?: {
-    columns: number;
-    rows: number;
-  };
-  dimensions?: {
-    width: number;
-    height: number;
-  };
-  svgFile?: string;
-  pngFile?: string;
-  success?: boolean;
-  error?: string;
-};
-
-export type StitchResponse = {
-  message: string;
-  summary: {
-    totalYears: number;
-    successful: number;
-    failed: number;
-  };
-  results: StitchResult[];
-};
-
-export type StravaActivity = {
-  id?: number;
-  name?: string;
-  type?: string;
-  distance?: number;
-  moving_time?: number;
-  start_date?: string;
-  [key: string]: unknown;
-};
-
-export type StravaActivitiesResponse = {
-  message: string;
-  activities: StravaActivity[];
 };

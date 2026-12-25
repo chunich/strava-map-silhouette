@@ -30,7 +30,7 @@ const MAX_PACE_WINDOW_SECONDS = 60;
 // When forward progress within the rolling window is below this distance,
 // treat the runner as stopped/stalled. Rather than showing a gap or an
 // unrealistic pace spike, the chart flatlines at CUTOFF_PACE_SECONDS_PER_MILE
-// for that stretch, matching how Strava/COROS render stopped segments.
+// for that stretch, matching how COROS render stopped segments.
 const STOPPED_DISTANCE_THRESHOLD_MILES = 0.001;
 const CUTOFF_PACE_SECONDS_PER_MILE = 900; // 15:00/mi
 
@@ -75,7 +75,7 @@ type ChartPoint = {
 // Compute an instantaneous pace per sample using a short trailing time
 // window (smooths GPS/FIT distance quantization noise), then stride-thin the
 // series so the client receives a manageable number of points while
-// preserving a dense, jittery pace trace similar to COROS/Strava.
+// preserving a dense, jittery pace trace similar to COROS.
 function buildChartSeries(
   samples: DistanceTimeSample[],
   paceWindowSeconds: number,

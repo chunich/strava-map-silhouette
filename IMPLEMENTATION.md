@@ -10,9 +10,6 @@ Implemented API routes:
 - `GET /api/images`
 - `GET /api/images/:filename`
 - `POST /api/images/generate`
-- `POST /api/images/generate-from-strava`
-- `POST /api/images/stitch`
-- `GET /api/strava/activities`
 
 ## How to Run
 

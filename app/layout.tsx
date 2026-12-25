@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Strava Map Silhouette",
+  title: "Runner Map Silhouette",
   description:
-    "Next.js migration baseline for Strava map silhouette generation",
+    "Next.js migration baseline for runner map silhouette generation",
 };
 
 export default function RootLayout({

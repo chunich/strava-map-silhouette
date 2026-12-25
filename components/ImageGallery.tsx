@@ -133,7 +133,7 @@ export default function ImageGallery({
   if (filteredImages.length === 0) {
     return (
       <p className="empty-state">
-        No images generated yet. Use GPX/TCX/FIT or Strava to generate.
+        No images generated yet. Use GPX/TCX/FIT to generate.
       </p>
     );
   }
