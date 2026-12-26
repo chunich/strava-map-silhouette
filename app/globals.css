@@ -931,7 +931,9 @@ a {
 .year-recap-overlay-svg {
   aspect-ratio: 1;
   background: #0f1115;
-  border-radius: 6px;
+  border: solid 2px #fff;
+  border-radius: 50%;
+  overflow: hidden;
   width: 100%;
 }
 
