@@ -42,3 +42,32 @@ export function svgHasVisibleRoute(svgText: string): boolean {
   const height = maxY - minY;
   return width > MIN_SPAN || height > MIN_SPAN;
 }
+
+export type ExtractedPolyline = {
+  points: string;
+  stroke: string;
+};
+
+// Pulls out each <polyline> element's points/stroke from a generated route
+// SVG so they can be redrawn (e.g. layered together with other runs) without
+// re-fetching/re-rendering the original image.
+export function extractPolylines(svgText: string): ExtractedPolyline[] {
+  if (!svgText) return [];
+
+  const tags = [...svgText.matchAll(/<polyline\b[^>]*\/>/g)].map(
+    (match) => match[0],
+  );
+
+  const result: ExtractedPolyline[] = [];
+  for (const tag of tags) {
+    const pointsMatch = tag.match(/\spoints="([^"]*)"/);
+    if (!pointsMatch) continue;
+    const strokeMatch = tag.match(/\sstroke="([^"]*)"/);
+    result.push({
+      points: pointsMatch[1],
+      stroke: strokeMatch?.[1] ?? "#5b9bd5",
+    });
+  }
+
+  return result;
+}

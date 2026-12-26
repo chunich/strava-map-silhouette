@@ -871,12 +871,15 @@ a {
 }
 
 .year-recap-grid-controls {
+  align-items: center;
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: space-between;
 }
 
 @media (max-width: 720px) {
-  .year-recap-grid-controls {
+  .year-recap-grid-controls .inline-control {
     display: none;
   }
 
@@ -901,6 +904,46 @@ a {
   height: 100%;
   object-fit: contain;
   width: 100%;
+}
+
+.year-recap-overlay-grid {
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+@media (max-width: 720px) {
+  .year-recap-overlay-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.year-recap-overlay-card {
+  align-items: center;
+  background: #171c26;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.5rem;
+}
+
+.year-recap-overlay-svg {
+  aspect-ratio: 1;
+  background: #0f1115;
+  border-radius: 6px;
+  width: 100%;
+}
+
+.year-recap-overlay-month-label {
+  color: #e4eaf4;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.year-recap-overlay-month-miles {
+  color: #8a97a8;
+  font-size: 0.62rem;
 }
 
 .year-recap-monthly {

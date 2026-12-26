@@ -5,10 +5,17 @@ import type { ImageListItem } from "@/lib/api-types";
 import { getDatePartsFromFilename } from "@/lib/run-format";
 import { usePersistentState } from "@/hooks/usePersistentState";
 import { useHasRoute } from "@/hooks/useHasRoute";
+import { useRoutePolylines } from "@/hooks/useRoutePolylines";
 import TreadmillIcon from "@/components/TreadmillIcon";
 
 function isBoolean(value: unknown): value is boolean {
   return typeof value === "boolean";
+}
+
+type RecapView = "grid" | "overlay";
+
+function isRecapView(value: unknown): value is RecapView {
+  return value === "grid" || value === "overlay";
 }
 
 const MONTHS = [
@@ -48,6 +55,11 @@ export default function YearRecap({ images, year }: YearRecapProps) {
     true,
     isBoolean,
   );
+  const [recapView, setRecapView] = usePersistentState<RecapView>(
+    "runner-tracker:recapView",
+    "grid",
+    isRecapView,
+  );
 
   const yearImages = useMemo(() => {
     return images
@@ -57,6 +69,15 @@ export default function YearRecap({ images, year }: YearRecapProps) {
       })
       .sort((a, b) => a.filename.localeCompare(b.filename));
   }, [images, year]);
+
+  const yearImagesByMonth = useMemo(() => {
+    const byMonth: ImageListItem[][] = Array.from({ length: 12 }, () => []);
+    for (const image of yearImages) {
+      const parts = getDatePartsFromFilename(image.filename);
+      if (parts) byMonth[parts.month - 1].push(image);
+    }
+    return byMonth;
+  }, [yearImages]);
 
   const stats = useMemo(() => {
     let totalMiles = 0;
@@ -150,28 +171,59 @@ export default function YearRecap({ images, year }: YearRecapProps) {
       </div>
 
       <div className="year-recap-grid-controls">
-        <label className="inline-control">
-          <span className="toggle-switch">
-            <input
-              type="checkbox"
-              checked={showMiOverlay}
-              onChange={(event) => setShowMiOverlay(event.target.checked)}
-            />
-            <span className="toggle-switch-track" aria-hidden="true" />
-          </span>
-          Show mi overlay
-        </label>
+        <div className="run-summary-chip-group">
+          <button
+            type="button"
+            className={`run-summary-chip${recapView === "grid" ? " active" : ""}`}
+            onClick={() => setRecapView("grid")}
+          >
+            Grid
+          </button>
+          <button
+            type="button"
+            className={`run-summary-chip${recapView === "overlay" ? " active" : ""}`}
+            onClick={() => setRecapView("overlay")}
+          >
+            By Month
+          </button>
+        </div>
+        {recapView === "grid" && (
+          <label className="inline-control">
+            <span className="toggle-switch">
+              <input
+                type="checkbox"
+                checked={showMiOverlay}
+                onChange={(event) => setShowMiOverlay(event.target.checked)}
+              />
+              <span className="toggle-switch-track" aria-hidden="true" />
+            </span>
+            Show mi overlay
+          </label>
+        )}
       </div>
 
-      <div className="year-recap-grid">
-        {yearImages.map((image) => (
-          <YearRecapTile
-            key={image.filename}
-            image={image}
-            showMiOverlay={showMiOverlay}
-          />
-        ))}
-      </div>
+      {recapView === "grid" ? (
+        <div className="year-recap-grid">
+          {yearImages.map((image) => (
+            <YearRecapTile
+              key={image.filename}
+              image={image}
+              showMiOverlay={showMiOverlay}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="year-recap-overlay-grid">
+          {yearImagesByMonth.map((monthImages, index) => (
+            <MonthOverlayCard
+              key={MONTHS[index]}
+              label={MONTHS[index]}
+              images={monthImages}
+              miles={stats.monthlyMiles[index]}
+            />
+          ))}
+        </div>
+      )}
 
       <div className="year-recap-monthly">
         <span className="year-recap-monthly-title">Monthly mileage (mi)</span>
@@ -228,5 +280,51 @@ function YearRecapTile({
         </div>
       )}
     </div>
+  );
+}
+
+function MonthOverlayCard({
+  label,
+  images,
+  miles,
+}: {
+  label: string;
+  images: ImageListItem[];
+  miles: number;
+}) {
+  return (
+    <div className="year-recap-overlay-card">
+      <svg viewBox="0 0 300 300" className="year-recap-overlay-svg">
+        {images.map((image) => (
+          <MonthOverlayRoutes key={image.filename} filename={image.filename} />
+        ))}
+      </svg>
+      <span className="year-recap-overlay-month-label">{label}</span>
+      <span className="year-recap-overlay-month-miles">
+        {Math.round(miles)} mi &middot; {images.length} run
+        {images.length === 1 ? "" : "s"}
+      </span>
+    </div>
+  );
+}
+
+function MonthOverlayRoutes({ filename }: { filename: string }) {
+  const polylines = useRoutePolylines(filename);
+
+  return (
+    <>
+      {polylines.map((polyline, index) => (
+        <polyline
+          key={`${filename}-${index}`}
+          points={polyline.points}
+          stroke={polyline.stroke}
+          fill="none"
+          strokeWidth={3}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+          opacity={0.55}
+        />
+      ))}
+    </>
   );
 }
