@@ -89,7 +89,6 @@ export type SummaryView =
   | "calendar"
   | "gallery"
   | "best"
-  | "trends"
   | "runs"
   | "recap";
 
@@ -1003,7 +1002,6 @@ export default function RunSummary({
               { view: "calendar", label: "Calendar" },
               { view: "gallery", label: "Gallery" },
               { view: "best", label: "Best" },
-              { view: "trends", label: "Trends" },
               { view: "runs", label: `Runs` },
               { view: "recap", label: "Recap" },
             ] as { view: SummaryView; label: string }[]
@@ -1091,7 +1089,7 @@ export default function RunSummary({
         </div>
 
         <div className="run-summary-filter-chips">
-          {activeView !== "trends" && activeView !== "home" && (
+          {activeView !== "home" && (
             <div className="run-summary-year-chips">
               {yearTabs.map((yearTab) => {
                 const isSelected = yearTab === activeYear;
@@ -1114,10 +1112,9 @@ export default function RunSummary({
 
           {activeYear !== "ALL" &&
             activeView !== "best" &&
-            activeView !== "trends" &&
             activeView !== "home" &&
             activeView !== "recap" && (
-              // Hide month chips while BEST/TRENDS/HOME/RECAP is open to reinforce their own scope.
+              // Hide month chips while BEST/HOME/RECAP is open to reinforce their own scope.
               <div className="run-summary-month-chips">
                 {MONTHS.map((monthName, index) => ({
                   monthName,
@@ -1205,6 +1202,73 @@ export default function RunSummary({
                     ];
                   })(),
                 )}
+
+                <div className="run-summary-trends-content">
+                  <div className="run-summary-trends-controls">
+                    <div
+                      className="run-summary-best-pace-filter"
+                      role="tablist"
+                      aria-label="Trends granularity"
+                    >
+                      {TRENDS_GRANULARITY_OPTIONS.map((option) => (
+                        <button
+                          key={option.key}
+                          type="button"
+                          role="tab"
+                          aria-selected={trendsGranularity === option.key}
+                          className={`run-summary-best-pace-filter-btn ${
+                            trendsGranularity === option.key ? "active" : ""
+                          }`}
+                          onClick={() => setTrendsGranularity(option.key)}
+                        >
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div
+                      className="run-summary-best-pace-filter"
+                      role="tablist"
+                      aria-label="Trends metric"
+                    >
+                      {TRENDS_METRIC_OPTIONS.map((option) => (
+                        <button
+                          key={option.key}
+                          type="button"
+                          role="tab"
+                          aria-selected={trendsMetric === option.key}
+                          className={`run-summary-best-pace-filter-btn ${
+                            trendsMetric === option.key ? "active" : ""
+                          }`}
+                          onClick={() => setTrendsMetric(option.key)}
+                        >
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="run-summary-trends-summary">
+                    <span>
+                      Total:{" "}
+                      <strong>{formatTrendsValue(trendsSummary.total)}</strong>
+                    </span>
+                    <span>
+                      Avg per{" "}
+                      {trendsGranularity === "16week"
+                        ? "week"
+                        : trendsGranularity}
+                      :{" "}
+                      <strong>
+                        {formatTrendsValue(trendsSummary.average)}
+                      </strong>
+                    </span>
+                  </div>
+
+                  <TrendsBarChart
+                    buckets={trendsChartBuckets}
+                    formatValue={formatTrendsValue}
+                  />
+                </div>
               </div>
             )}
 
@@ -1477,73 +1541,6 @@ export default function RunSummary({
                     );
                   })}
                 </div>
-              </div>
-            )}
-
-            {activeView === "trends" && (
-              <div className="run-summary-trends-content">
-                <div className="run-summary-trends-controls">
-                  <div
-                    className="run-summary-best-pace-filter"
-                    role="tablist"
-                    aria-label="Trends granularity"
-                  >
-                    {TRENDS_GRANULARITY_OPTIONS.map((option) => (
-                      <button
-                        key={option.key}
-                        type="button"
-                        role="tab"
-                        aria-selected={trendsGranularity === option.key}
-                        className={`run-summary-best-pace-filter-btn ${
-                          trendsGranularity === option.key ? "active" : ""
-                        }`}
-                        onClick={() => setTrendsGranularity(option.key)}
-                      >
-                        {option.label}
-                      </button>
-                    ))}
-                  </div>
-                  <div
-                    className="run-summary-best-pace-filter"
-                    role="tablist"
-                    aria-label="Trends metric"
-                  >
-                    {TRENDS_METRIC_OPTIONS.map((option) => (
-                      <button
-                        key={option.key}
-                        type="button"
-                        role="tab"
-                        aria-selected={trendsMetric === option.key}
-                        className={`run-summary-best-pace-filter-btn ${
-                          trendsMetric === option.key ? "active" : ""
-                        }`}
-                        onClick={() => setTrendsMetric(option.key)}
-                      >
-                        {option.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="run-summary-trends-summary">
-                  <span>
-                    Total:{" "}
-                    <strong>{formatTrendsValue(trendsSummary.total)}</strong>
-                  </span>
-                  <span>
-                    Avg per{" "}
-                    {trendsGranularity === "16week"
-                      ? "week"
-                      : trendsGranularity}
-                    :{" "}
-                    <strong>{formatTrendsValue(trendsSummary.average)}</strong>
-                  </span>
-                </div>
-
-                <TrendsBarChart
-                  buckets={trendsChartBuckets}
-                  formatValue={formatTrendsValue}
-                />
               </div>
             )}
 

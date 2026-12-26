@@ -1399,6 +1399,8 @@ a {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  grid-column: 1 / -1;
+  width: 100%;
 }
 
 .run-summary-trends-controls {

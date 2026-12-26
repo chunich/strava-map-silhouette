@@ -28,7 +28,6 @@ const VALID_SUMMARY_VIEWS: SummaryView[] = [
   "calendar",
   "gallery",
   "best",
-  "trends",
   "runs",
   "recap",
 ];
