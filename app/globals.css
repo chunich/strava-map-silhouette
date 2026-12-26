@@ -906,6 +906,11 @@ a {
   width: 100%;
 }
 
+.year-recap-tile-svg {
+  height: 100%;
+  width: 100%;
+}
+
 .year-recap-overlay-grid {
   display: grid;
   gap: 0.6rem;
@@ -935,6 +940,28 @@ a {
   border-radius: 50%;
   overflow: hidden;
   width: 100%;
+}
+
+.year-recap-overlay-route {
+  animation-name: year-recap-route-draw;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes year-recap-route-draw {
+  from {
+    stroke-dashoffset: var(--route-length, 1000);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .year-recap-overlay-route {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
 }
 
 .year-recap-overlay-month-label {

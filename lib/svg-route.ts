@@ -8,8 +8,13 @@ export function svgHasVisibleRoute(svgText: string): boolean {
 
   const pointsMatches = [
     ...svgText.matchAll(/<polyline[^>]*\spoints="([^"]*)"/g),
-  ];
-  if (pointsMatches.length === 0) return false;
+  ].map((match) => match[1]);
+
+  return pointsListHasVisibleSpan(pointsMatches);
+}
+
+function pointsListHasVisibleSpan(pointsList: string[]): boolean {
+  if (pointsList.length === 0) return false;
 
   let minX = Infinity;
   let minY = Infinity;
@@ -17,8 +22,8 @@ export function svgHasVisibleRoute(svgText: string): boolean {
   let maxY = -Infinity;
   let pointCount = 0;
 
-  for (const match of pointsMatches) {
-    const pairs = match[1].trim().split(/\s+/).filter(Boolean);
+  for (const points of pointsList) {
+    const pairs = points.trim().split(/\s+/).filter(Boolean);
     for (const pair of pairs) {
       const [xStr, yStr] = pair.split(",");
       const x = Number.parseFloat(xStr);
@@ -46,6 +51,7 @@ export function svgHasVisibleRoute(svgText: string): boolean {
 export type ExtractedPolyline = {
   points: string;
   stroke: string;
+  strokeWidth: number;
 };
 
 // Pulls out each <polyline> element's points/stroke from a generated route
@@ -63,11 +69,22 @@ export function extractPolylines(svgText: string): ExtractedPolyline[] {
     const pointsMatch = tag.match(/\spoints="([^"]*)"/);
     if (!pointsMatch) continue;
     const strokeMatch = tag.match(/\sstroke="([^"]*)"/);
+    const strokeWidthMatch = tag.match(/\sstroke-width="([^"]*)"/);
     result.push({
       points: pointsMatch[1],
       stroke: strokeMatch?.[1] ?? "#5b9bd5",
+      strokeWidth: Number.parseFloat(strokeWidthMatch?.[1] ?? "10") || 10,
     });
   }
 
   return result;
+}
+
+// Same check as svgHasVisibleRoute, but operating on already-extracted
+// polylines so callers that already fetched/parsed them (e.g. for
+// animation) don't need to re-fetch the raw SVG text.
+export function polylinesHaveVisibleRoute(
+  polylines: ExtractedPolyline[],
+): boolean {
+  return pointsListHasVisibleSpan(polylines.map((polyline) => polyline.points));
 }

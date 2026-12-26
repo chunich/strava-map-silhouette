@@ -1,12 +1,20 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { ImageListItem } from "@/lib/api-types";
 import { getDatePartsFromFilename } from "@/lib/run-format";
 import { usePersistentState } from "@/hooks/usePersistentState";
-import { useHasRoute } from "@/hooks/useHasRoute";
 import { useRoutePolylines } from "@/hooks/useRoutePolylines";
+import { polylinesHaveVisibleRoute } from "@/lib/svg-route";
 import TreadmillIcon from "@/components/TreadmillIcon";
+
+// How long (in seconds) each route takes to draw itself before looping.
+// Tweak this one number to experiment with faster/slower animation speed.
+const ROUTE_DRAW_DURATION_SECONDS = 2.5;
+
+// Stagger (in seconds) applied between each run's draw-in start within a
+// month, so routes don't all animate in perfect lockstep.
+const ROUTE_DRAW_STAGGER_SECONDS = 0.15;
 
 function isBoolean(value: unknown): value is boolean {
   return typeof value === "boolean";
@@ -255,17 +263,25 @@ function YearRecapTile({
   image: ImageListItem;
   showMiOverlay: boolean;
 }) {
-  const hasRoute = useHasRoute(image.filename);
+  const polylines = useRoutePolylines(image.filename);
+  const hasRoute = polylinesHaveVisibleRoute(polylines);
   const titleLabel = image.metadata?.titleLabel;
 
   return (
     <div className="year-recap-tile">
       {hasRoute ? (
-        /* eslint-disable-next-line @next/next/no-img-element */
-        <img
-          src={`/api/images/${encodeURIComponent(image.filename)}`}
-          alt={image.filename}
-        />
+        <svg viewBox="0 0 300 300" className="year-recap-tile-svg">
+          {polylines.map((polyline, index) => (
+            <AnimatedRoutePolyline
+              key={`${image.filename}-${index}`}
+              points={polyline.points}
+              stroke={polyline.stroke}
+              strokeWidth={polyline.strokeWidth}
+              opacity={1}
+              delay={0}
+            />
+          ))}
+        </svg>
       ) : (
         <div className="image-no-route" title="Indoor / treadmill run">
           <TreadmillIcon className="treadmill-icon" />
@@ -295,8 +311,12 @@ function MonthOverlayCard({
   return (
     <div className="year-recap-overlay-card">
       <svg viewBox="0 0 300 300" className="year-recap-overlay-svg">
-        {images.map((image) => (
-          <MonthOverlayRoutes key={image.filename} filename={image.filename} />
+        {images.map((image, index) => (
+          <MonthOverlayRoutes
+            key={image.filename}
+            filename={image.filename}
+            delayIndex={index}
+          />
         ))}
       </svg>
       <span className="year-recap-overlay-month-label">{label}</span>
@@ -308,23 +328,68 @@ function MonthOverlayCard({
   );
 }
 
-function MonthOverlayRoutes({ filename }: { filename: string }) {
+function MonthOverlayRoutes({
+  filename,
+  delayIndex,
+}: {
+  filename: string;
+  delayIndex: number;
+}) {
   const polylines = useRoutePolylines(filename);
+  const delay = (delayIndex % 8) * ROUTE_DRAW_STAGGER_SECONDS;
 
   return (
     <>
       {polylines.map((polyline, index) => (
-        <polyline
+        <AnimatedRoutePolyline
           key={`${filename}-${index}`}
           points={polyline.points}
           stroke={polyline.stroke}
-          fill="none"
-          strokeWidth={3}
-          strokeLinejoin="round"
-          strokeLinecap="round"
-          opacity={0.55}
+          delay={delay}
         />
       ))}
     </>
+  );
+}
+
+function AnimatedRoutePolyline({
+  points,
+  stroke,
+  delay,
+  strokeWidth = 3,
+  opacity = 0.55,
+}: {
+  points: string;
+  stroke: string;
+  delay: number;
+  strokeWidth?: number;
+  opacity?: number;
+}) {
+  const ref = useRef<SVGPolylineElement | null>(null);
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const length = node.getTotalLength();
+    node.style.strokeDasharray = `${length}`;
+    node.style.setProperty("--route-length", `${length}`);
+  }, [points]);
+
+  return (
+    <polyline
+      ref={ref}
+      points={points}
+      stroke={stroke}
+      fill="none"
+      strokeWidth={strokeWidth}
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      opacity={opacity}
+      className="year-recap-overlay-route"
+      style={{
+        animationDuration: `${ROUTE_DRAW_DURATION_SECONDS}s`,
+        animationDelay: `${delay}s`,
+      }}
+    />
   );
 }
