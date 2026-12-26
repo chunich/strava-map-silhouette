@@ -375,6 +375,26 @@ function AnimatedRoutePolyline({
     node.style.setProperty("--route-length", `${length}`);
   }, [points]);
 
+  // Pause the (otherwise continuous) draw-in animation whenever the route
+  // scrolls out of view, so only the routes actually on screen keep
+  // repainting every frame. This keeps a full year's worth of tiles (or a
+  // month's worth of overlaid routes) from all animating at once.
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        node.style.animationPlayState = entry.isIntersecting
+          ? "running"
+          : "paused";
+      },
+      { rootMargin: "150px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <polyline
       ref={ref}
@@ -389,6 +409,7 @@ function AnimatedRoutePolyline({
       style={{
         animationDuration: `${ROUTE_DRAW_DURATION_SECONDS}s`,
         animationDelay: `${delay}s`,
+        animationPlayState: "paused",
       }}
     />
   );
