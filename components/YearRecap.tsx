@@ -131,6 +131,14 @@ export default function YearRecap({ images, year }: YearRecapProps) {
 
   return (
     <div className="year-recap">
+      <svg
+        className="year-recap-skyline"
+        viewBox="0 0 1200 120"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path d="M0 110 H40 V90 H70 V100 H100 V70 H130 V82 H160 V60 H195 V85 H225 V50 H232 V30 H240 V50 H260 V40 H285 V95 H320 V75 H350 V88 H380 V62 H410 V45 L420 40 V20 L424 6 L428 20 V40 L438 45 V110 H470 V80 H500 V66 H525 V30 H560 V0 H562 V30 H590 V10 H596 V30 H625 V12 H630 V8 H640 V12 H645 V50 H670 V25 H700 V60 H730 V90 H760 V70 H790 V92 H820 V55 H850 V45 H880 V85 H910 V68 H940 V96 H980 V78 H1010 V90 H1050 V72 H1080 V98 H1120 V85 H1160 V105 H1200" />
+      </svg>
       <div className="year-recap-header">
         <div>
           <span className="year-recap-eyebrow">Year in Review</span>
